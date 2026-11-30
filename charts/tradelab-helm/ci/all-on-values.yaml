@@ -8,6 +8,8 @@ persistence:
 # Required while backup.enabled (the render fails without it).
 seLinuxLevel: "s0:c123,c456"
 tmpSizeLimit: 256Mi
+ollama:
+  url: http://192.168.10.11:11434
 backup:
   enabled: true
   workSizeLimit: 4Gi

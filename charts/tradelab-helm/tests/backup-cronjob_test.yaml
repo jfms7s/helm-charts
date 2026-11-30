@@ -59,7 +59,7 @@ tests:
           value: Never
       - equal:
           path: spec.jobTemplate.spec.template.spec.containers[0].image
-          value: ghcr.io/jfms7s/tradelab:v0.1.0
+          value: ghcr.io/jfms7s/tradelab:v0.3.0
       - equal:
           path: spec.jobTemplate.spec.template.spec.containers[0].args
           value: [backup, --to, /backup, --work, /work, --keep, "14"]

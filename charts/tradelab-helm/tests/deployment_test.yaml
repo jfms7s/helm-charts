@@ -40,7 +40,7 @@ tests:
           value: [serve, --host, 0.0.0.0, --allow-remote]
       - equal:
           path: spec.template.spec.containers[0].image
-          value: ghcr.io/jfms7s/tradelab:v0.1.0
+          value: ghcr.io/jfms7s/tradelab:v0.3.0
       - equal:
           path: spec.template.spec.containers[1].name
           value: worker
@@ -278,6 +278,121 @@ tests:
           path: spec.template.spec.containers[1].livenessProbe
       - notExists:
           path: spec.template.spec.containers[2].livenessProbe
+
+  - it: ollama.url sets TRADELAB_OLLAMA_URL on api, worker and live
+    set:
+      ollama.url: http://192.168.10.11:11434
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
+      - contains:
+          path: spec.template.spec.containers[2].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
+
+  - it: takes an https ollama.url
+    set:
+      ollama.url: https://ollama.example.lan
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "https://ollama.example.lan"}
+
+  - it: ollama.url with worker and live disabled reaches only the api
+    set:
+      ollama.url: http://192.168.10.11:11434
+      worker.enabled: false
+      live.enabled: false
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
+
+  - it: ollama.url with the worker disabled reaches api and live
+    set:
+      ollama.url: http://192.168.10.11:11434
+      worker.enabled: false
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers
+          count: 2
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: live
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
+
+  - it: ollama.url with live disabled reaches api and worker
+    set:
+      ollama.url: http://192.168.10.11:11434
+      live.enabled: false
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers
+          count: 2
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: worker
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
+
+  - it: without ollama.url no container has TRADELAB_OLLAMA_URL
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env[?(@.name=="TRADELAB_OLLAMA_URL")]
+      - notExists:
+          path: spec.template.spec.containers[1].env[?(@.name=="TRADELAB_OLLAMA_URL")]
+      - notExists:
+          path: spec.template.spec.containers[2].env[?(@.name=="TRADELAB_OLLAMA_URL")]
+
+  - it: refuses an ollama.url without a scheme
+    set:
+      ollama.url: "192.168.10.11:11434"
+    asserts:
+      - failedTemplate:
+          errorMessage: "tradelab-helm: ollama.url must be an http:// or https:// URL with a host and no whitespace, such as http://192.168.10.11:11434, got \"192.168.10.11:11434\""
+
+  - it: refuses an ollama.url with another scheme
+    set:
+      ollama.url: "ftp://x"
+    asserts:
+      - failedTemplate:
+          errorMessage: "tradelab-helm: ollama.url must be an http:// or https:// URL with a host and no whitespace, such as http://192.168.10.11:11434, got \"ftp://x\""
+
+  - it: refuses an ollama.url without a host
+    set:
+      ollama.url: "http://"
+    asserts:
+      - failedTemplate:
+          errorMessage: "tradelab-helm: ollama.url must be an http:// or https:// URL with a host and no whitespace, such as http://192.168.10.11:11434, got \"http://\""
+
+  - it: refuses an ollama.url with only a port
+    set:
+      ollama.url: "http://:11434"
+    asserts:
+      - failedTemplate:
+          errorMessage: "tradelab-helm: ollama.url must be an http:// or https:// URL with a host and no whitespace, such as http://192.168.10.11:11434, got \"http://:11434\""
+
+  - it: refuses an ollama.url with whitespace
+    set:
+      ollama.url: "http://192.168.10.11 :11434"
+    asserts:
+      - failedTemplate:
+          errorMessage: "tradelab-helm: ollama.url must be an http:// or https:// URL with a host and no whitespace, such as http://192.168.10.11:11434, got \"http://192.168.10.11 :11434\""
 
   - it: fails without a data volume
     set:

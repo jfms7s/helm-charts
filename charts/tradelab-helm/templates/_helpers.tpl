@@ -49,6 +49,30 @@ exit at start (the api crash-loops) while the Ingress still accepts it.
 {{- end -}}
 
 {{/*
+Fails unless ollama.url is empty or an http:// or https:// URL with a host
+and no whitespace. The app reads it only at its first LLM call, so a bad value
+would otherwise surface long after the deploy.
+*/}}
+{{- define "tradelab-helm.checkOllamaUrl" -}}
+{{- with .Values.ollama.url }}
+{{- if or (regexMatch "[[:space:]]" .) (not (regexMatch "^https?://[^/?#:@[:space:]]" .)) }}
+{{- fail (printf "tradelab-helm: ollama.url must be an http:// or https:// URL with a host and no whitespace, such as http://192.168.10.11:11434, got %q" .) }}
+{{- end }}
+{{- end }}
+{{- end -}}
+
+{{/*
+TRADELAB_OLLAMA_URL from ollama.url, for the api, worker and live. Renders
+nothing while ollama.url is empty (the app then uses its own default).
+*/}}
+{{- define "tradelab-helm.ollamaEnv" -}}
+{{- with .Values.ollama.url -}}
+- name: TRADELAB_OLLAMA_URL
+  value: {{ . | quote }}
+{{- end }}
+{{- end -}}
+
+{{/*
 An emptyDir volume source, with sizeLimit when the given limit is set.
 Pass (dict "sizeLimit" <value or "">).
 */}}
