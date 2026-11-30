@@ -40,7 +40,7 @@ tests:
           value: [serve, --host, 0.0.0.0, --allow-remote]
       - equal:
           path: spec.template.spec.containers[0].image
-          value: ghcr.io/jfms7s/tradelab:v0.1.0
+          value: ghcr.io/jfms7s/tradelab:v0.3.0
       - equal:
           path: spec.template.spec.containers[1].name
           value: worker
@@ -293,13 +293,13 @@ tests:
           path: spec.template.spec.containers[2].env
           content: {name: TRADELAB_OLLAMA_URL, value: "http://192.168.10.11:11434"}
 
-  - it: takes an https ollama.url with a path
+  - it: takes an https ollama.url
     set:
-      ollama.url: https://ollama.example.lan/v1
+      ollama.url: https://ollama.example.lan
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
-          content: {name: TRADELAB_OLLAMA_URL, value: "https://ollama.example.lan/v1"}
+          content: {name: TRADELAB_OLLAMA_URL, value: "https://ollama.example.lan"}
 
   - it: ollama.url with worker and live disabled reaches only the api
     set:

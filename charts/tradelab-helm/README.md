@@ -36,7 +36,7 @@ helm install my-release . \
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `image.repository` / `image.tag` / `image.pullPolicy` | tradelab image, for every container and the backup | `ghcr.io/jfms7s/tradelab:v0.1.0` |
+| `image.repository` / `image.tag` / `image.pullPolicy` | tradelab image, for every container and the backup | `ghcr.io/jfms7s/tradelab:v0.3.0` |
 | `imagePullSecrets` | Pull secrets (the image is private) | `[]` |
 | `host` | Ingress host, a bare DNS name; also in the api's `TRADELAB_ALLOWED_HOSTS` after the pod IP. Rendering fails on a scheme, port, path, wildcard or whitespace | `""` |
 | `alpaca.existingSecret` | Secret with `APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`, for worker and live only (never the api). Rendering fails while `live.enabled` and this is empty | `""` |
