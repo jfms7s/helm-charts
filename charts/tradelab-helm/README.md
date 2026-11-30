@@ -40,6 +40,7 @@ helm install my-release . \
 | `imagePullSecrets` | Pull secrets (the image is private) | `[]` |
 | `host` | Ingress host, a bare DNS name; also in the api's `TRADELAB_ALLOWED_HOSTS` after the pod IP. Rendering fails on a scheme, port, path, wildcard or whitespace | `""` |
 | `alpaca.existingSecret` | Secret with `APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`, for worker and live only (never the api). Rendering fails while `live.enabled` and this is empty | `""` |
+| `ollama.url` | `TRADELAB_OLLAMA_URL` for api, worker and live: the Ollama the LLM agents call (e.g. `http://192.168.10.11:11434`). Empty: not set, and the app uses its default `http://localhost:11434`. Rendering fails unless it is an `http://` or `https://` URL with a host and no whitespace | `""` |
 | `api.resources` | api container resources | `{}` |
 | `worker.enabled` / `worker.requestsPerMinute` / `worker.resources` | The worker container and its Alpaca pace (`TRADELAB_ALPACA_REQUESTS_PER_MINUTE`) | `true` / `110` / `{}` |
 | `live.enabled` / `live.requestsPerMinute` / `live.resources` | The live container and its Alpaca pace | `true` / `60` / `{}` |
