@@ -124,10 +124,13 @@ persistentVolumeClaim:
 
 {{/*
 podFailurePolicy for the CronJobs' Jobs (indent 6 under jobTemplate.spec): a pod
-the cluster took away (scheduler preemption, eviction or drain, node shutdown:
-the DisruptionTarget condition) is replaced instead of counting against
-backoffLimit: 0, so only the program's own failure fails the Job. Needs
-restartPolicy: Never. 2026-12-01: a Woodpecker step pod (priority 1000)
+with the DisruptionTarget condition is replaced instead of counting against
+backoffLimit: 0. The condition is set by scheduler preemption, the Eviction API
+(a drain), kubelet node-pressure eviction, and the taint manager once a node is
+unreachable past the pod's 300 s toleration. A node rebooted without a drain and
+back within 300 s, or a kubelet eviction for a local-storage limit, still fails
+the Job: graceful node shutdown is off in this cluster. activeDeadlineSeconds
+bounds the replacements. Needs restartPolicy: Never. 2026-12-01: a Woodpecker step pod (priority 1000)
 preempted the 03:00 collector and the Job failed with BackoffLimitExceeded.
 */}}
 {{- define "eng-metrics-lab-helm.ignoreDisruptions" -}}

@@ -78,6 +78,7 @@ tests:
     asserts:
       - equal: {path: spec.jobTemplate.spec.backoffLimit, value: 0}
       - equal: {path: spec.jobTemplate.spec.template.spec.restartPolicy, value: Never}
+      - equal: {path: spec.jobTemplate.spec.activeDeadlineSeconds, value: 3600}
       - equal:
           path: spec.jobTemplate.spec.podFailurePolicy
           value:
@@ -85,3 +86,15 @@ tests:
               - action: Ignore
                 onPodConditions:
                   - type: DisruptionTarget
+
+  - it: takes a custom deadline
+    set:
+      hotspots.activeDeadlineSeconds: 900
+    asserts:
+      - equal: {path: spec.jobTemplate.spec.activeDeadlineSeconds, value: 900}
+
+  - it: renders no deadline when activeDeadlineSeconds is empty
+    set:
+      hotspots.activeDeadlineSeconds: null
+    asserts:
+      - notExists: {path: spec.jobTemplate.spec.activeDeadlineSeconds}
