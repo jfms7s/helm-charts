@@ -121,3 +121,19 @@ persistentVolumeClaim:
   {{- fail (printf "eng-metrics-lab-helm: set %s.volume, or %s.claim to have the chart create a PVC" .key .key) -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+podFailurePolicy for the CronJobs' Jobs (indent 6 under jobTemplate.spec): a pod
+the cluster took away (scheduler preemption, eviction or drain, node shutdown:
+the DisruptionTarget condition) is replaced instead of counting against
+backoffLimit: 0, so only the program's own failure fails the Job. Needs
+restartPolicy: Never. 2026-12-01: a Woodpecker step pod (priority 1000)
+preempted the 03:00 collector and the Job failed with BackoffLimitExceeded.
+*/}}
+{{- define "eng-metrics-lab-helm.ignoreDisruptions" -}}
+podFailurePolicy:
+  rules:
+    - action: Ignore
+      onPodConditions:
+        - type: DisruptionTarget
+{{- end -}}

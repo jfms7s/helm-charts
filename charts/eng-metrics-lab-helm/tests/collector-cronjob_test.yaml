@@ -66,3 +66,15 @@ tests:
       imagePullSecrets: [{name: eng-metrics-lab-ghcr-secrets}]
     asserts:
       - equal: {path: spec.jobTemplate.spec.template.spec.imagePullSecrets, value: [{name: eng-metrics-lab-ghcr-secrets}]}
+
+  - it: replaces a pod the cluster took away (preemption, eviction, drain) instead of failing the Job
+    asserts:
+      - equal: {path: spec.jobTemplate.spec.backoffLimit, value: 0}
+      - equal: {path: spec.jobTemplate.spec.template.spec.restartPolicy, value: Never}
+      - equal:
+          path: spec.jobTemplate.spec.podFailurePolicy
+          value:
+            rules:
+              - action: Ignore
+                onPodConditions:
+                  - type: DisruptionTarget

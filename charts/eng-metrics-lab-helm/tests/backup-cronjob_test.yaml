@@ -47,3 +47,15 @@ tests:
       backup.keepDays: 7
     asserts:
       - matchRegex: {path: "spec.jobTemplate.spec.template.spec.containers[0].args[0]", pattern: "-mtime \\+7 "}
+
+  - it: replaces a pod the cluster took away (preemption, eviction, drain) instead of failing the Job
+    asserts:
+      - equal: {path: spec.jobTemplate.spec.backoffLimit, value: 0}
+      - equal: {path: spec.jobTemplate.spec.template.spec.restartPolicy, value: Never}
+      - equal:
+          path: spec.jobTemplate.spec.podFailurePolicy
+          value:
+            rules:
+              - action: Ignore
+                onPodConditions:
+                  - type: DisruptionTarget

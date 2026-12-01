@@ -16,6 +16,8 @@ spec:
       ttlSecondsAfterFinished: 86400
       # A failure should show, not retry against GitHub.
       backoffLimit: 0
+      # A preempted, evicted or drained pod is replaced, not counted.
+      {{- include "eng-metrics-lab-helm.ignoreDisruptions" . | nindent 6 }}
       template:
         metadata:
           labels:

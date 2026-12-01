@@ -10,6 +10,8 @@ Deploys eng-metrics-lab, a code-quality reporting stack built on `ghcr.io/jfms7s
 | `<release>-hotspots` | CronJob | `quality-collector hotspots` (image ≥0.4.0): weekly churn × complexity per file into the `hotspots` table; one blob-less clone at a time in a size-limited `/tmp`; rendered only when `hotspots.repos` is set |
 | `<release>-backup` | CronJob + PVC | `pg_dump -Fc` to `/backups` on an NFS-backed PVC, written to `.tmp` and renamed only on success (umask 077); dumps older than `backup.keepDays` are pruned even when the dump fails, which still fails the job |
 
+The three CronJobs run with `backoffLimit: 0`, so a failure of the program itself fails the Job at once. A pod the cluster takes away (scheduler preemption, eviction, node drain or shutdown: the `DisruptionTarget` condition) does not count: a `podFailurePolicy` rule ignores it and the Job starts a new pod.
+
 The quality-collector image has no USER and its inherited ENTRYPOINT/CMD are node's, so the chart must set `command: [quality-collector]`; it runs the migrate, collector and hotspots containers as uid 1000, read-only root, `HOME=/tmp` on an `emptyDir`. Postgres runs as uid 999.
 
 ## Resource names
