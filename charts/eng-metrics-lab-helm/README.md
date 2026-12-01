@@ -6,9 +6,11 @@ Deploys eng-metrics-lab, a code-quality reporting stack built on `ghcr.io/jfms7s
 |---|---|---|
 | `<release>-postgres` | Deployment + Service + PVC | Postgres 18, one replica, Recreate; the PVC is kept on uninstall and prune |
 | `<release>-migrate` | Job (Argo CD `PostSync` hook) | `quality-collector migrate`: schema and least-privilege roles; `backoffLimit: 6` waits out Postgres startup |
-| `<release>-collector` | CronJob | `quality-collector collect`: GitHub artifacts into Postgres; no concurrency, no retries |
+| `<release>-collector` | CronJob | `quality-collector collect`: GitHub artifacts into Postgres; no concurrency, no retries except after a disruption |
 | `<release>-hotspots` | CronJob | `quality-collector hotspots` (image ≥0.4.0): weekly churn × complexity per file into the `hotspots` table; one blob-less clone at a time in a size-limited `/tmp`; rendered only when `hotspots.repos` is set |
 | `<release>-backup` | CronJob + PVC | `pg_dump -Fc` to `/backups` on an NFS-backed PVC, written to `.tmp` and renamed only on success (umask 077); dumps older than `backup.keepDays` are pruned even when the dump fails, which still fails the job |
+
+The three CronJobs run with `backoffLimit: 0`, so a failure of the program itself fails the Job at once. A pod with the `DisruptionTarget` condition does not count: a `podFailurePolicy` rule ignores it and the Job starts a new pod. Kubernetes sets that condition on scheduler preemption, on eviction through the API (a node drain), on kubelet node-pressure eviction, and when a node stays unreachable past the pod's 300 s toleration (the new pod starts only once the old one has terminated, so when the node comes back or its Node object is deleted). A node that reboots without a drain and is back within 300 s, or a kubelet eviction for a local-storage limit (the hotspots `/tmp` `sizeLimit`), still fails the Job, as does any graceful node shutdown unless the kubelet's `shutdownGracePeriod` is set. `activeDeadlineSeconds` (default 3600 s each) bounds a Job whose pods keep being replaced (not one waiting on a pod stuck on a lost node); with `concurrencyPolicy: Forbid` a running Job holds back the next schedule.
 
 The quality-collector image has no USER and its inherited ENTRYPOINT/CMD are node's, so the chart must set `command: [quality-collector]`; it runs the migrate, collector and hotspots containers as uid 1000, read-only root, `HOME=/tmp` on an `emptyDir`. Postgres runs as uid 999.
 
@@ -49,15 +51,18 @@ Names carry no chart prefix (unit tests pin them). Consumers hard-code the Postg
 | `postgres.resources` | `{}` | |
 | `migrate.activeDeadlineSeconds` | `900` | hard cap on the PostSync migrate Job, so a stuck pod fails the sync instead of hanging it |
 | `collector.schedule` | `0 3 * * *` | cron schedule |
+| `collector.activeDeadlineSeconds` | `3600` | hard cap on each collector Job, retries after a disruption included; empty for none |
 | `collector.githubOwner` | `jfms7s` | `QUALITY_GITHUB_OWNER` |
 | `collector.githubRepos` | `[replica-sync]` | joined with commas into `QUALITY_GITHUB_REPOS` |
 | `collector.lookbackDays` | `3` | `QUALITY_LOOKBACK_DAYS` |
 | `collector.resources` | `{}` | also applied to the migrate Job |
 | `hotspots.repos` | `[]` | repos under `collector.githubOwner` to measure, joined into `QUALITY_HOTSPOT_REPOS`; empty renders no CronJob |
 | `hotspots.schedule` | `0 4 * * 0` | cron schedule (Sunday, after the collector and the backup) |
+| `hotspots.activeDeadlineSeconds` | `3600` | hard cap on each hotspots Job; empty for none |
 | `hotspots.workdirSizeLimit` | `1Gi` | `sizeLimit` of the `/tmp` emptyDir holding the clone |
 | `hotspots.resources` | `{}` | |
 | `backup.schedule` | `30 3 * * *` | cron schedule |
+| `backup.activeDeadlineSeconds` | `3600` | hard cap on each backup Job; empty for none |
 | `backup.keepDays` | `30` | dumps older than this are deleted |
 | `backup.persistence.volume` | `{}` | volume source for `/backups`; empty means the chart-created PVC |
 | `backup.persistence.claim.storageClassName` | `nfs-client` | the chart creates PVC `<release>-backup` while this is set; clear it to skip |

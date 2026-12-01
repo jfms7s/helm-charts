@@ -15,6 +15,12 @@ spec:
       # KubeJobFailed fires for each failed Job until it is gone.
       ttlSecondsAfterFinished: 86400
       backoffLimit: 0
+      # Bounds a Job whose pods keep being replaced (podFailurePolicy below).
+      {{- with .Values.backup.activeDeadlineSeconds }}
+      activeDeadlineSeconds: {{ . }}
+      {{- end }}
+      # A preempted, evicted or drained pod is replaced, not counted.
+      {{- include "eng-metrics-lab-helm.ignoreDisruptions" . | nindent 6 }}
       template:
         metadata:
           labels:

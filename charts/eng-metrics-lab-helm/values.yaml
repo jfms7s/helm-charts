@@ -49,6 +49,8 @@ migrate:
 
 collector:
   schedule: "0 3 * * *"
+  # Hard cap on each run, retries after a disruption included; empty for none.
+  activeDeadlineSeconds: 3600
   githubOwner: jfms7s
   githubRepos:
     - replica-sync
@@ -62,12 +64,16 @@ hotspots:
   repos: []
   # Sunday 04:00, after the collector and the backup.
   schedule: "0 4 * * 0"
+  # Hard cap on each run, retries after a disruption included; empty for none.
+  activeDeadlineSeconds: 3600
   # The /tmp emptyDir that holds one clone at a time.
   workdirSizeLimit: 1Gi
   resources: {}
 
 backup:
   schedule: "30 3 * * *"
+  # Hard cap on each run, retries after a disruption included; empty for none.
+  activeDeadlineSeconds: 3600
   # Dumps older than this many days are deleted after each run.
   keepDays: 30
   persistence:

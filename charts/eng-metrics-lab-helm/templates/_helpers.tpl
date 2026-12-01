@@ -121,3 +121,23 @@ persistentVolumeClaim:
   {{- fail (printf "eng-metrics-lab-helm: set %s.volume, or %s.claim to have the chart create a PVC" .key .key) -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+podFailurePolicy for the CronJobs' Jobs (indent 6 under jobTemplate.spec): a pod
+with the DisruptionTarget condition is replaced instead of counting against
+backoffLimit: 0. The condition is set by scheduler preemption, the Eviction API
+(a drain), kubelet node-pressure eviction, and the taint manager once a node is
+unreachable past the pod's 300 s toleration (the new pod waits until the old one
+has terminated). Still fails the Job: a node rebooted without a drain and back
+within 300 s (graceful node shutdown is off in this cluster), and a kubelet
+eviction for a local-storage limit (no condition set). activeDeadlineSeconds
+bounds the replacements. Needs restartPolicy: Never. 2026-12-01: a Woodpecker step pod (priority 1000)
+preempted the 03:00 collector and the Job failed with BackoffLimitExceeded.
+*/}}
+{{- define "eng-metrics-lab-helm.ignoreDisruptions" -}}
+podFailurePolicy:
+  rules:
+    - action: Ignore
+      onPodConditions:
+        - type: DisruptionTarget
+{{- end -}}

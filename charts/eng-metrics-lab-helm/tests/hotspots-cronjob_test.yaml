@@ -73,3 +73,28 @@ tests:
     asserts:
       - equal: {path: "spec.jobTemplate.spec.template.spec.containers[0].resources", value: {limits: {memory: 512Mi}}}
       - equal: {path: "spec.jobTemplate.spec.template.spec.volumes[0].emptyDir.sizeLimit", value: 2Gi}
+
+  - it: replaces a pod the cluster took away (preemption, eviction, drain) instead of failing the Job
+    asserts:
+      - equal: {path: spec.jobTemplate.spec.backoffLimit, value: 0}
+      - equal: {path: spec.jobTemplate.spec.template.spec.restartPolicy, value: Never}
+      - equal: {path: spec.jobTemplate.spec.activeDeadlineSeconds, value: 3600}
+      - equal:
+          path: spec.jobTemplate.spec.podFailurePolicy
+          value:
+            rules:
+              - action: Ignore
+                onPodConditions:
+                  - type: DisruptionTarget
+
+  - it: takes a custom deadline
+    set:
+      hotspots.activeDeadlineSeconds: 900
+    asserts:
+      - equal: {path: spec.jobTemplate.spec.activeDeadlineSeconds, value: 900}
+
+  - it: renders no deadline when activeDeadlineSeconds is empty
+    set:
+      hotspots.activeDeadlineSeconds: null
+    asserts:
+      - notExists: {path: spec.jobTemplate.spec.activeDeadlineSeconds}

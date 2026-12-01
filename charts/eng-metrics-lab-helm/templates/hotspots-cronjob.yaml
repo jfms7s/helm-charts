@@ -17,6 +17,12 @@ spec:
       ttlSecondsAfterFinished: 86400
       # A failure should show, not retry against GitHub.
       backoffLimit: 0
+      # Bounds a Job whose pods keep being replaced (podFailurePolicy below).
+      {{- with .Values.hotspots.activeDeadlineSeconds }}
+      activeDeadlineSeconds: {{ . }}
+      {{- end }}
+      # A preempted, evicted or drained pod is replaced, not counted.
+      {{- include "eng-metrics-lab-helm.ignoreDisruptions" . | nindent 6 }}
       template:
         metadata:
           labels:
