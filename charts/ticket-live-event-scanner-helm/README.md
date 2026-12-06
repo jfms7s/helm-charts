@@ -106,6 +106,21 @@ trigger them from a visitor's browser; that is not authentication and does
 not stop direct requests. No CORS headers are sent unless
 `webUiApi.corsOrigin` is set.
 
+## Resource names
+
+Part of the chart's interface (unit tests pin them). With release `ticket-live-event-scanner` in namespace `ticket-scanner`:
+
+| Object | Name | Example name (helm-argo-cd release; the Service is reachable at `<name>.ticket-scanner.svc`) |
+|---|---|---|
+| Service (web-ui-api, port 80 named `http`) | `<release>-ticket-scanner-web-ui-api` | `ticket-live-event-scanner-ticket-scanner-web-ui-api.ticket-scanner.svc` |
+| Deployment (web-ui-api) | `<release>-ticket-scanner-web-ui-api` | `ticket-live-event-scanner-ticket-scanner-web-ui-api` |
+| Ingress (when `ingress.enabled`) | `<release>-ticket-scanner-web-ui` | `ticket-live-event-scanner-ticket-scanner-web-ui` |
+| PVC (SQLite database, unless `database.sqlite.existingClaim` is set) | `<release>-ticket-scanner-web-ui-api-data` | `ticket-live-event-scanner-ticket-scanner-web-ui-api-data` |
+| Secret (credentials given as `value`) | `<release>-ticket-scanner-credentials` | `ticket-live-event-scanner-ticket-scanner-credentials` |
+| ServiceMonitor (when `webUiApi.metrics.serviceMonitor.enabled`) | `<release>-ticket-scanner-web-ui-api` | `ticket-live-event-scanner-ticket-scanner-web-ui-api` |
+
+The chart-made claim is mounted automatically. Every Ingress path goes to the web-ui-api Service by default, so a path needs no `service` key.
+
 ## Deployment
 
 This chart creates: a Deployment + Service (+ optional Ingress) for web-ui-api, which serves the dashboard, scrapes and sends the weekly digest, and delivers the Telegram and email notifications from a database outbox (app >= v0.14.0), plus its SQLite volume and an optional ServiceMonitor (`webUiApi.metrics.serviceMonitor.enabled`).
