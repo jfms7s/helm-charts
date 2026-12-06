@@ -149,6 +149,7 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `backup.nfs.{server,path}` | NFS export for the nightly dumps. Required while `backup.enabled` and `postgres.enabled` (else set `backup.enabled: false`) | `""` |
 | `sessionCookieSecret.value` or `valueFrom` | Session cookie encryption secret | `CHANGE_ME` |
 | `appEncryptionKey.value` or `valueFrom` | Encryption key for webhook secrets and 2FA | `CHANGE_ME` |
+| `attachments.volume` | Volume source for attachments, shared by the api and the worker (`nfs:` or a ReadWriteMany `persistentVolumeClaim`; `emptyDir` and `hostPath` fail the render) | unset |
 
 ### Optional Values
 
@@ -201,7 +202,6 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `smtp.url.value` or `valueFrom` | SMTP server URL (enables email notifications) | `` |
 | `smtp.from.value` or `valueFrom` | From email address | `` |
 | `imagePullSecrets` | Image pull secrets for private registries | `[]` |
-| `attachments.volume` | Volume source for attachments storage | `emptyDir` |
 | `nats.persistence.volume` | Volume source for NATS data | `emptyDir` |
 | `sqld.persistence.claim` / `nats.persistence.claim` / `frankfurter.persistence.claim` / `bankSync.persistence.claim` | `{name, storageClassName, size}`: when the class is set, render a PVC named `name`, default `<fullname>-<sqld\|nats\|frankfurter\|bank-sync>-data` (RWO, kept on uninstall/prune); point `persistence.volume` at it via `persistentVolumeClaim.claimName`. A claim's class can't change in place: to move storage, set a new `name` (the old claim is kept) | unset |
 | `sqld.persistence.subPath` / `nats.persistence.subPath` / `frankfurter.persistence.subPath` / `bankSync.persistence.subPath` | Subdirectory of the volume to mount as the data dir (use on block-backed PVCs to keep ext4's `lost+found` out of it) | `""` |
@@ -578,9 +578,13 @@ kubectl create secret generic firstdime-secrets \
 
 ## Troubleshooting
 
-### API pod fails to start: "CHANGE_ME" in logs
+### Render fails: "<credential> must be set (value or valueFrom)"
 
-A required credential is still set to its placeholder value. Set the actual value in your Secret or values file.
+A required credential (`sessionCookieSecret`, `appEncryptionKey`, and with bank-sync on its four credentials) has no `valueFrom` and a `value` that is missing, null, blank, whitespace or the `CHANGE_ME` placeholder. Since 0.13.1 a null credential (an empty key in a values file, `--set sessionCookieSecret=null`, an Argo CD null-merge) and a whitespace value fail too; before, they rendered `CHANGE_ME` or a blank secret. Point `valueFrom` at your Secret or set the actual value.
+
+### Render fails: "... must be persistent storage (emptyDir is not persistent)"
+
+`sqld.persistence.volume` (when `sqld.enabled`), `frankfurter.persistence.volume` (when `frankfurter.enabled`) and `attachments.volume` refuse an `emptyDir`, which is wiped with the pod; `attachments.volume` also refuses a `hostPath`, which the api and the worker on different nodes would not share. Before 0.13.1 these guards only caught an unset volume. Use a `persistentVolumeClaim` or `nfs:` volume instead.
 
 ### Web frontend shows "API origin not configured"
 
@@ -588,7 +592,7 @@ The `API_ORIGIN` environment variable is not set. Check that `ingress.api.host` 
 
 ### Attachments not persisting across pod restarts
 
-The attachments volume is likely an emptyDir. For production, configure a persistent volume (NFS recommended):
+The chart refuses an `emptyDir` or `hostPath` attachments volume, so check that the volume you set is shared storage that outlives the pods (NFS recommended):
 
 ```yaml
 attachments:

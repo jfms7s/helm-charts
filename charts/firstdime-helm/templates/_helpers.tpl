@@ -82,23 +82,33 @@ value: {{ .value | default "CHANGE_ME" | quote }}
 {{- end -}}
 
 {{/*
-Fail the render if a required credential is not properly set.
-For credentials with {value, valueFrom}: fail if both are empty/CHANGE_ME/missing.
-For simple values: fail if empty/CHANGE_ME.
-Pass: (dict "context" $ "credentialName" "sessionCookieSecret" "credential" .Values.sessionCookieSecret)
-or:   (dict "context" $ "credentialName" "name" "value" .Values.something)
+Fail the render if a required {value, valueFrom} credential is not properly set:
+no valueFrom, and a value that is missing, null, blank, whitespace or CHANGE_ME.
+A null or missing credential map fails too.
+Pass: (dict "credentialName" "sessionCookieSecret" "credential" .Values.sessionCookieSecret)
 */}}
 {{- define "firstdime-helm.requiredCredential" -}}
-{{- $name := .credentialName -}}
-{{- if .credential -}}
-  {{- $cred := .credential -}}
-  {{- if and (or (eq ($cred.value | default "") "") (eq ($cred.value | default "") "CHANGE_ME")) (not $cred.valueFrom) -}}
-    {{- fail (printf "firstdime-helm: %s must be set (value or valueFrom)" $name) -}}
-  {{- end -}}
-{{- else if .value -}}
-  {{- if or (eq (.value | default "") "") (eq (.value | default "") "CHANGE_ME") -}}
-    {{- fail (printf "firstdime-helm: %s must be set" $name) -}}
-  {{- end -}}
+{{- $cred := .credential | default dict -}}
+{{- $v := trim (toString ($cred.value | default "")) -}}
+{{- if and (or (eq $v "") (eq $v "CHANGE_ME")) (not $cred.valueFrom) -}}
+  {{- fail (printf "firstdime-helm: %s must be set (value or valueFrom)" .credentialName) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Fail the render unless a volume source is persistent storage: it must be set
+and not an emptyDir (and, with noHostPath, not a hostPath either).
+Pass: (dict "volume" .Values.sqld.persistence.volume "message" "sqld.persistence.volume must be ...")
+and "noHostPath" true for a volume that several pods on different nodes share.
+*/}}
+{{- define "firstdime-helm.requirePersistentVolume" -}}
+{{- $msg := printf "firstdime-helm: %s" .message -}}
+{{- if not .volume -}}
+  {{- fail $msg -}}
+{{- else if hasKey .volume "emptyDir" -}}
+  {{- fail (printf "%s (emptyDir is not persistent)" $msg) -}}
+{{- else if and .noHostPath (hasKey .volume "hostPath") -}}
+  {{- fail (printf "%s (hostPath is not shared between nodes)" $msg) -}}
 {{- end -}}
 {{- end -}}
 
@@ -149,17 +159,15 @@ credential, a missing database, an unshared attachments volume or a bad origin.
 {{- if not (kindIs "bool" $.Values.worker.jobsEnabled) -}}
   {{- fail (printf "firstdime-helm: worker.jobsEnabled must be true or false (got %v)" $.Values.worker.jobsEnabled) -}}
 {{- end -}}
-{{- include "firstdime-helm.requiredCredential" (dict "context" $ "credentialName" "sessionCookieSecret" "credential" $.Values.sessionCookieSecret) }}
-{{- include "firstdime-helm.requiredCredential" (dict "context" $ "credentialName" "appEncryptionKey" "credential" $.Values.appEncryptionKey) }}
+{{- include "firstdime-helm.requiredCredential" (dict "credentialName" "sessionCookieSecret" "credential" $.Values.sessionCookieSecret) }}
+{{- include "firstdime-helm.requiredCredential" (dict "credentialName" "appEncryptionKey" "credential" $.Values.appEncryptionKey) }}
 {{- include "firstdime-helm.validateOrigin" (dict "context" $ "originName" "webOrigin" "origin" $.Values.webOrigin) }}
 {{- if or ($.Values.smtp.url.value) ($.Values.smtp.url.valueFrom) -}}
   {{- if and (or (eq ($.Values.smtp.from.value | default "") "") (eq ($.Values.smtp.from.value | default "") "CHANGE_ME")) (not $.Values.smtp.from.valueFrom) -}}
     {{- fail "firstdime-helm: smtp.from must be set when smtp.url is configured" -}}
   {{- end -}}
 {{- end -}}
-{{- if not $.Values.attachments.volume -}}
-  {{- fail "firstdime-helm: attachments.volume must be a volume shared by the api and the worker (e.g. nfs: or a ReadWriteMany persistentVolumeClaim)" -}}
-{{- end -}}
+{{- include "firstdime-helm.requirePersistentVolume" (dict "volume" $.Values.attachments.volume "noHostPath" true "message" "attachments.volume must be a volume shared by the api and the worker (e.g. nfs: or a ReadWriteMany persistentVolumeClaim)") }}
 {{- end -}}
 
 {{/*
@@ -186,10 +194,10 @@ than as a crash-looping pod.
 {{- if or (not $bs.privateKeySecret.name) (not $bs.privateKeySecret.key) -}}
   {{- fail "firstdime-helm: bankSync.privateKeySecret.name and .key must be set (the Secret holding the Enable Banking private key)" -}}
 {{- end -}}
-{{- include "firstdime-helm.requiredCredential" (dict "context" $ "credentialName" "bankSync.ebAppId" "credential" $bs.ebAppId) }}
-{{- include "firstdime-helm.requiredCredential" (dict "context" $ "credentialName" "bankSync.fdToken" "credential" $bs.fdToken) }}
-{{- include "firstdime-helm.requiredCredential" (dict "context" $ "credentialName" "bankSync.adminPasswordHash" "credential" $bs.adminPasswordHash) }}
-{{- include "firstdime-helm.requiredCredential" (dict "context" $ "credentialName" "bankSync.sessionSecret" "credential" $bs.sessionSecret) }}
+{{- include "firstdime-helm.requiredCredential" (dict "credentialName" "bankSync.ebAppId" "credential" $bs.ebAppId) }}
+{{- include "firstdime-helm.requiredCredential" (dict "credentialName" "bankSync.fdToken" "credential" $bs.fdToken) }}
+{{- include "firstdime-helm.requiredCredential" (dict "credentialName" "bankSync.adminPasswordHash" "credential" $bs.adminPasswordHash) }}
+{{- include "firstdime-helm.requiredCredential" (dict "credentialName" "bankSync.sessionSecret" "credential" $bs.sessionSecret) }}
 {{- if and (not $bs.sessionSecret.valueFrom) (lt (len ($bs.sessionSecret.value | default "")) 32) -}}
   {{- fail "firstdime-helm: bankSync.sessionSecret must be at least 32 characters" -}}
 {{- end -}}

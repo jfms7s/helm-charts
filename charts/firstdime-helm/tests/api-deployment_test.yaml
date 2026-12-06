@@ -73,9 +73,51 @@ tests:
       - failedTemplate:
           errorPattern: "sessionCookieSecret must be set"
 
+  - it: fails when sessionCookieSecret is null
+    set:
+      sessionCookieSecret: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "sessionCookieSecret must be set"
+
+  - it: fails when sessionCookieSecret is whitespace
+    set:
+      sessionCookieSecret.value: " "
+    asserts:
+      - failedTemplate:
+          errorPattern: "sessionCookieSecret must be set"
+
+  - it: fails when sessionCookieSecret is the CHANGE_ME placeholder
+    set:
+      sessionCookieSecret.value: CHANGE_ME
+    asserts:
+      - failedTemplate:
+          errorPattern: "sessionCookieSecret must be set"
+
   - it: fails when appEncryptionKey is unset
     set:
       appEncryptionKey.value: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "appEncryptionKey must be set"
+
+  - it: fails when appEncryptionKey is null
+    set:
+      appEncryptionKey: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "appEncryptionKey must be set"
+
+  - it: fails when appEncryptionKey is whitespace
+    set:
+      appEncryptionKey.value: " "
+    asserts:
+      - failedTemplate:
+          errorPattern: "appEncryptionKey must be set"
+
+  - it: fails when appEncryptionKey is the CHANGE_ME placeholder
+    set:
+      appEncryptionKey.value: CHANGE_ME
     asserts:
       - failedTemplate:
           errorPattern: "appEncryptionKey must be set"

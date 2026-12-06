@@ -201,6 +201,16 @@ tests:
       - failedTemplate:
           errorPattern: "frankfurter.persistence.volume must be persistent storage"
 
+  - it: fails when enabled with an emptyDir persistence volume
+    set:
+      frankfurter:
+        enabled: true
+        persistence:
+          volume: {emptyDir: {}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "frankfurter.persistence.volume must be persistent storage .*\\(emptyDir is not persistent\\)"
+
   - it: renders imagePullSecrets when set
     set:
       imagePullSecrets:

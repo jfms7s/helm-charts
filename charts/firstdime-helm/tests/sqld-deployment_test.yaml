@@ -131,6 +131,13 @@ tests:
       - failedTemplate:
           errorPattern: "sqld.persistence.volume must be persistent storage"
 
+  - it: fails on an emptyDir persistence volume
+    set:
+      sqld.persistence.volume: {emptyDir: {}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "sqld.persistence.volume must be persistent storage .*\\(emptyDir is not persistent\\)"
+
   - it: respects custom resource limits
     set:
       sqld:
