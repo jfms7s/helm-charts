@@ -16,7 +16,7 @@ This chart deploys a complete First Dime stack on Kubernetes, including:
 - **postgres_exporter** (optional): Prometheus metrics for the chart's Postgres (Deployment, plus a PodMonitor with `monitoring.enabled`; off by default). See [Postgres metrics](#postgres-metrics)
 - **Database (sqld, legacy)** (optional): the old LibSQL server (Deployment + Service, off by default, strategy: Recreate), kept only for the move to Postgres. See [sqld](#sqld-legacy)
 - **Copy Job** (optional): one-shot Job that copies sqld into Postgres and verifies it. See [Copy Job](#copy-job)
-- **NATS JetStream**: In-cluster message bus for webhooks and events (Deployment + Service)
+- **NATS JetStream**: In-cluster message bus for webhooks and events (Deployment + Service; the Service publishes the client port 4222, and the monitoring port 8222 only with `nats.exporter.enabled`)
 - **Health metrics** (optional): the worker's Prometheus `/metrics` port and a `prometheus-nats-exporter` Deployment for JetStream consumer lag, each with a PodMonitor under `monitoring.enabled` (all off by default). See [Health metrics](#health-metrics)
 - **Frankfurter** (optional): exchange-rate API for the worker's hourly rate feed (Deployment + Service + PVC, disabled by default, strategy: Recreate)
 - **bank-sync** (optional): [Enable Banking](https://enablebanking.com) client that pushes booked bank transactions into the api through `POST /imports` (Deployment + Service + Ingress + PVC, disabled by default, strategy: Recreate). See [Bank sync](#bank-sync)
@@ -421,7 +421,7 @@ Series the alerts use (checked against v0.20.1 and Postgres 18): `pg_up`, `pg_st
 Two optional sources, both off by default, feed the First Dime health alerts (the rules live with the Prometheus configuration, not in this chart):
 
 - **Worker.** `worker.metrics.enabled` declares container port `metrics` (`worker.metrics.port`, 9464) and sets `WORKER_METRICS_PORT`, so the worker serves `/metrics`: `firstdime_dead_events{consumer,reason}`, `firstdime_outbox_pending`, `firstdime_outbox_oldest_pending_age_seconds`, `firstdime_job_last_success_timestamp_seconds{job_name}` and `firstdime_job_failures_total{job_name}`. The port has no Service and no Ingress. A worker image older than the metrics server ignores the variable, so its target shows as down: turn this on only with an image that has it. Turning it on or off restarts the worker once (its pod spec changes).
-- **NATS exporter.** `nats.exporter.enabled` runs [prometheus-nats-exporter](https://github.com/nats-io/prometheus-nats-exporter) as a one-replica Deployment, `<fullname>-nats-exporter`, with `-jsz=consumers -varz` against `http://<fullname>-nats:8222`, serving on port `metrics` (7777). It is a separate pod, not a sidecar: the NATS pod (strategy `Recreate`) is never restarted by it, and a bad exporter image cannot take the event bus down. Its probes are TCP checks, so a NATS outage shows as a failed scrape rather than a restarting exporter. It runs as `nobody` with a read-only root filesystem.
+- **NATS exporter.** `nats.exporter.enabled` runs [prometheus-nats-exporter](https://github.com/nats-io/prometheus-nats-exporter) as a one-replica Deployment, `<fullname>-nats-exporter`, with `-jsz=consumers -varz` against `http://<fullname>-nats:8222` (the NATS Service publishes the monitoring port 8222 only while the exporter is enabled), serving on port `metrics` (7777). It is a separate pod, not a sidecar: the NATS pod (strategy `Recreate`) is never restarted by it, and a bad exporter image cannot take the event bus down. Its probes are TCP checks, so a NATS outage shows as a failed scrape rather than a restarting exporter. It runs as `nobody` with a read-only root filesystem.
 
 With `monitoring.enabled` as well, a `PodMonitor` named after each (`<fullname>-worker`, `<fullname>-nats-exporter`) scrapes it every `monitoring.interval`, rendered only when the cluster serves the `monitoring.coreos.com/v1` CRDs.
 
@@ -672,6 +672,7 @@ chown 1000:1000 /volume1/k8s/volumes/firstdime/attachments
 - **Read-only root filesystem**: Root filesystems are read-only; `emptyDir` volumes are provided for temporary files
 - **Pod security**: `automountServiceAccountToken: false`, `securityContext.runAsNonRoot: true`, `capabilities.drop: [ALL]`
 - **Credentials**: All sensitive data must be provided via Kubernetes Secrets with `secretKeyRef`
+- **NATS monitoring**: the `<fullname>-nats` Service publishes only the client port (4222). The HTTP monitoring port (8222, server, stream and consumer metadata) stays on the pod for the probes and is added to the Service only when `nats.exporter.enabled` is set, because the exporter scrapes it there
 
 ## Scaling
 

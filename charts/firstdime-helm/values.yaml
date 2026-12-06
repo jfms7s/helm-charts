@@ -443,9 +443,10 @@ web:
 nats:
   # prometheus-nats-exporter as its own small Deployment (<fullname>-nats-exporter), never a sidecar: the NATS pod
   # (Recreate) is not restarted by turning it on or off, and a bad exporter image cannot take the event bus down.
-  # It reads the NATS monitoring port (8222) through the Service and serves JetStream consumer metrics
-  # (-jsz=consumers: jetstream_consumer_num_pending, jetstream_consumer_num_ack_pending, ... with a consumer_name
-  # label) on port `metrics` (7777). Prometheus finds it through the PodMonitor (monitoring.enabled).
+  # It reads the NATS monitoring port (8222) through the Service, which publishes 8222 only while this is on, and
+  # serves JetStream consumer metrics (-jsz=consumers: jetstream_consumer_num_pending,
+  # jetstream_consumer_num_ack_pending, ... with a consumer_name label) on port `metrics` (7777). Prometheus finds
+  # it through the PodMonitor (monitoring.enabled).
   exporter:
     enabled: false
     image:
