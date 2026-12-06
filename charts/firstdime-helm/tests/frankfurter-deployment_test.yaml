@@ -250,7 +250,7 @@ tests:
             name: PORT
             value: "8080"
 
-  - it: uses the default memory request and limit
+  - it: uses the default CPU request (no CPU limit) and memory request and limit
     set:
       frankfurter:
         enabled: true
@@ -265,6 +265,11 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].resources.limits.memory
           value: 768Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 25m
+      - notExists:
+          path: spec.template.spec.containers[0].resources.limits.cpu
 
   - it: sets no placement by default
     set:

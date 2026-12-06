@@ -459,3 +459,13 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "api.replicas must be a whole number"
+
+  # Every container requests CPU, so the scheduler counts it and it is not left with the
+  # minimum CPU weight on a busy node; no CPU limit, which throttles Node startup on the Pis.
+  - it: requests CPU and sets no CPU limit by default
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 25m
+      - notExists:
+          path: spec.template.spec.containers[0].resources.limits.cpu

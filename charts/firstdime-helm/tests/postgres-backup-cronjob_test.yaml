@@ -204,6 +204,7 @@ tests:
           path: spec.jobTemplate.spec.template.spec.containers[0].resources
           value:
             requests:
+              cpu: 25m
               memory: 64Mi
             limits:
               memory: 256Mi

@@ -249,6 +249,7 @@ tests:
           path: spec.template.spec.initContainers[1].resources
           value:
             requests:
+              cpu: 5m
               memory: 32Mi
             limits:
               memory: 128Mi
@@ -451,3 +452,22 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "copyJob.command must be set"
+
+  # Every container requests CPU, the two wait loops included; no CPU limits.
+  - it: requests CPU and sets no CPU limit on the copy and both init containers
+    values:
+      - ../ci/copy-job-values.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 50m
+      - notExists:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+      - equal:
+          path: spec.template.spec.initContainers[0].resources
+          value:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
