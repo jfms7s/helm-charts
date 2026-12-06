@@ -74,8 +74,8 @@ spec:
               mountPath: /tmp
       volumes:
         - name: data
-          {{- if .Values.nats.persistence.volume }}
-          {{- toYaml .Values.nats.persistence.volume | nindent 10 }}
+          {{- with include "firstdime-helm.dataVolume" (dict "context" $ "component" "nats") }}
+          {{- . | nindent 10 }}
           {{- else }}
           emptyDir: {}
           {{- end }}

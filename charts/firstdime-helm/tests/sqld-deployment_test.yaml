@@ -138,6 +138,43 @@ tests:
       - failedTemplate:
           errorPattern: "sqld.persistence.volume must be persistent storage .*\\(emptyDir is not persistent\\)"
 
+
+  - it: mounts the chart's own claim when the claim is set and the volume is empty
+    set:
+      sqld.persistence.volume: null
+      sqld.persistence.claim: {storageClassName: synology-iscsi, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: RELEASE-NAME-firstdime-sqld-data
+
+  - it: mounts claim.name when the claim is named and the volume is empty
+    set:
+      sqld.persistence.volume: null
+      sqld.persistence.claim: {name: sqld-local, storageClassName: local-path, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: sqld-local
+
+  - it: keeps an explicit volume over the chart's own claim
+    set:
+      sqld.persistence.volume: {persistentVolumeClaim: {claimName: hand-made}}
+      sqld.persistence.claim: {storageClassName: synology-iscsi, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: hand-made
+
   - it: respects custom resource limits
     set:
       sqld:

@@ -1,12 +1,10 @@
 # Layered on top of test-values.yaml (helm lint/template/kubeconform in CI): renders the
 # optional Frankfurter Deployment + Service + PVC and the worker's FRANKFURTER_URL, which
-# test-values.yaml leaves off so that default-off stays covered.
+# test-values.yaml leaves off so that default-off stays covered. No `volume`: the
+# Deployment mounts the chart's own claim.
 frankfurter:
   enabled: true
   persistence:
     claim:
       storageClassName: test-block
       size: 5Gi
-    volume:
-      persistentVolumeClaim:
-        claimName: firstdime-frankfurter-data

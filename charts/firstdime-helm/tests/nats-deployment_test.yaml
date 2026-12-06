@@ -114,6 +114,43 @@ tests:
           path: spec.template.spec.volumes[0].nfs.path
           value: /volume1/k8s/volumes/firstdime/nats
 
+
+  - it: mounts the chart's own claim when the claim is set and the volume is empty
+    set:
+      nats.persistence.volume: null
+      nats.persistence.claim: {storageClassName: synology-iscsi, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: RELEASE-NAME-firstdime-nats-data
+
+  - it: mounts claim.name when the claim is named and the volume is empty
+    set:
+      nats.persistence.volume: null
+      nats.persistence.claim: {name: nats-local, storageClassName: local-path, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: nats-local
+
+  - it: keeps an explicit volume over the chart's own claim
+    set:
+      nats.persistence.volume: {persistentVolumeClaim: {claimName: hand-made}}
+      nats.persistence.claim: {storageClassName: synology-iscsi, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: hand-made
+
   - it: includes readiness probe on /healthz at port 8222
     asserts:
       - equal:

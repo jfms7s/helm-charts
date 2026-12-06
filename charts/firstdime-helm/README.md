@@ -202,8 +202,8 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `smtp.url.value` or `valueFrom` | SMTP server URL (enables email notifications) | `` |
 | `smtp.from.value` or `valueFrom` | From email address | `` |
 | `imagePullSecrets` | Image pull secrets for private registries | `[]` |
-| `nats.persistence.volume` | Volume source for NATS data | `emptyDir` |
-| `sqld.persistence.claim` / `nats.persistence.claim` / `frankfurter.persistence.claim` / `bankSync.persistence.claim` | `{name, storageClassName, size}`: when the class is set, render a PVC named `name`, default `<fullname>-<sqld\|nats\|frankfurter\|bank-sync>-data` (RWO, kept on uninstall/prune); point `persistence.volume` at it via `persistentVolumeClaim.claimName`. A claim's class can't change in place: to move storage, set a new `name` (the old claim is kept) | unset |
+| `nats.persistence.volume` | Volume source for NATS data. Empty mounts the chart's claim when `nats.persistence.claim` is set, else an `emptyDir` | `emptyDir` |
+| `sqld.persistence.claim` / `nats.persistence.claim` / `frankfurter.persistence.claim` / `bankSync.persistence.claim` | `{name, storageClassName, size}`: when the class is set, render a PVC named `name`, default `<fullname>-<sqld\|nats\|frankfurter\|bank-sync>-data` (RWO, kept on uninstall/prune); leave `persistence.volume` empty to mount it (an explicit `volume` wins). No claim renders for a disabled sqld, Frankfurter or bank-sync. A claim's class can't change in place: to move storage, set a new `name` (the old claim is kept) | unset |
 | `sqld.persistence.subPath` / `nats.persistence.subPath` / `frankfurter.persistence.subPath` / `bankSync.persistence.subPath` | Subdirectory of the volume to mount as the data dir (use on block-backed PVCs to keep ext4's `lost+found` out of it) | `""` |
 | `sqld.checkpointIntervalSeconds` | WAL checkpoint interval (`--checkpoint-interval-s`). Set, sqld turns off per-commit auto-checkpoints and runs one `TRUNCATE` checkpoint per interval (see [sqld's write lock](#sqlds-write-lock)) | `""` (sqld default) |
 | `sqld.writeProbe.enabled` | Liveness probe that writes (`BEGIN IMMEDIATE; ROLLBACK` over `/v2/pipeline`, bash `/dev/tcp`) instead of a TCP check | `false` |
@@ -212,7 +212,7 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `frankfurter.enabled` | Deploy the self-hosted [Frankfurter](https://github.com/lineofflight/frankfurter) exchange-rate API (Deployment + Service) and give the worker `FRANKFURTER_URL`, which turns on its hourly `exchange-rate-fetch` job. Needs outbound internet to the central banks it downloads from | `false` |
 | `frankfurter.image.{repository,tag,pullPolicy}` | Frankfurter image (Docker Hub only; mirror it and set `imagePullSecrets` if the cluster can't reach Docker Hub) | `docker.io/lineofflight/frankfurter`, `v2.6.1`, `IfNotPresent` |
 | `frankfurter.workerProcesses` | Puma web worker processes (`WORKER_PROCESSES`). `0` = Puma single mode, one process; the image default is 4 | `0` |
-| `frankfurter.persistence.{volume,claim,subPath}` | Volume source (REQUIRED when enabled), optional chart-created PVC, and subPath for Frankfurter's SQLite database, mounted at `/app/data`. Use block storage (iSCSI), never NFS. Size the claim at 5Gi or more: a partial backfill (9 of 104 providers) was already 170 MB | unset |
+| `frankfurter.persistence.{volume,claim,subPath}` | Volume source (REQUIRED when enabled, unless the claim is set), optional chart-created PVC, and subPath for Frankfurter's SQLite database, mounted at `/app/data`. Use block storage (iSCSI), never NFS. Size the claim at 5Gi or more: a partial backfill (9 of 104 providers) was already 170 MB | unset |
 | `frankfurter.extraEnv` | Extra environment variables for Frankfurter | `[]` |
 | `frankfurter.nodeSelector` / `frankfurter.tolerations` / `frankfurter.affinity` | Pod placement for Frankfurter, e.g. a dedicated node pool. With node-local storage (local-path) the pod stays on the node where its claim was first bound | `{}` / `[]` / `{}` |
 | `bankSync.enabled` | Deploy bank-sync (Deployment + Service + Ingress). See [Bank sync](#bank-sync) | `false` |
@@ -223,7 +223,7 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `bankSync.privateKeySecret.{name,key}` | Secret and key holding the Enable Banking application's PEM private key (name REQUIRED when enabled). Only that key is mounted, read-only, mode 0400, at `/run/secrets/eb/private.key` | `""`, `eb-private-key` |
 | `bankSync.trustProxy` | Proxies whose X-Forwarded-For bank-sync believes (`BANK_SYNC_TRUST_PROXY`), so its login limiter sees client addresses: comma-separated addresses or CIDRs, e.g. `10.42.0.0/16` on k3s. Empty trusts nobody; `true` and hop counts fail the render | `""` |
 | `bankSync.country` / `bankSync.logLevel` | `BANK_SYNC_EB_COUNTRY`, `LOG_LEVEL` | `PT`, `info` |
-| `bankSync.persistence.{volume,claim,subPath}` | Volume source (REQUIRED when enabled), optional chart-created PVC, and subPath for bank-sync's SQLite file, mounted at `/app/.data`. Use block storage (iSCSI), never NFS | unset |
+| `bankSync.persistence.{volume,claim,subPath}` | Volume source (REQUIRED when enabled, unless the claim is set), optional chart-created PVC, and subPath for bank-sync's SQLite file, mounted at `/app/.data`. Use block storage (iSCSI), never NFS | unset |
 | `bankSync.extraEnv` / `bankSync.nodeSelector` / `bankSync.tolerations` / `bankSync.affinity` | Extra environment variables and pod placement for bank-sync | `[]` / `{}` / `[]` / `{}` |
 
 ### Resource Tuning
@@ -351,14 +351,16 @@ The attachments volume is mounted at `/data/attachments` in both the API and wor
 NATS JetStream data is stored at `/data` in the NATS pod. Configuration:
 
 - **Default (emptyDir)**: Data is lost if the pod restarts
+- **Chart-created claim**: set `nats.persistence.claim` and leave `nats.persistence.volume` empty (see below)
 - **Production (NFS/RWX)**: Recommended for persistence across pod restarts
 
 ### Block storage (RWO PVCs) for NATS, Frankfurter, bank-sync and the legacy sqld
 
 Postgres has its own claim (see [Postgres](#postgres)). NATS, Frankfurter, bank-sync and sqld (when enabled) each run as a single `Recreate` Deployment, so all can sit on a ReadWriteOnce
 block volume (e.g. a Synology iSCSI LUN) instead of NFS: set `<component>.persistence.claim` so
-the chart creates the PVC, point `<component>.persistence.volume` at it, and set
-`<component>.persistence.subPath` (e.g. `data`). Attachments can't move to RWO storage: both the
+the chart creates the PVC, leave `<component>.persistence.volume` empty so the Deployment mounts it
+(an explicit `volume` still wins), and set `<component>.persistence.subPath` (e.g. `data`). The
+chart renders no claim for a disabled sqld, Frankfurter or bank-sync. Attachments can't move to RWO storage: both the
 API and the worker mount them.
 
 ```yaml
@@ -366,9 +368,6 @@ sqld:
   persistence:
     claim: {storageClassName: synology-iscsi, size: 2Gi}
     subPath: data
-    volume:
-      persistentVolumeClaim:
-        claimName: firstdime-sqld-data
 
 # Frankfurter keeps a SQLite database (/app/data), so it needs block storage too.
 frankfurter:
@@ -376,18 +375,12 @@ frankfurter:
   persistence:
     claim: {storageClassName: synology-iscsi, size: 5Gi}
     subPath: data
-    volume:
-      persistentVolumeClaim:
-        claimName: firstdime-frankfurter-data
 
 # bank-sync keeps a SQLite database (/app/.data), so it needs block storage too.
 bankSync:
   persistence:
     claim: {storageClassName: synology-iscsi, size: 1Gi}
     subPath: data
-    volume:
-      persistentVolumeClaim:
-        claimName: firstdime-bank-sync-data
 ```
 
 ## Postgres
@@ -498,9 +491,6 @@ bankSync:
   persistence:
     claim: {storageClassName: synology-iscsi, size: 1Gi}
     subPath: data
-    volume:
-      persistentVolumeClaim:
-        claimName: firstdime-bank-sync-data
 ```
 
 ```bash
@@ -558,6 +548,13 @@ Back up the dump directory, the attachments and the NATS directory as a single u
 
 Frankfurter's data (when enabled) needs no backup: it re-downloads everything from the central banks. bank-sync keeps its own SQLite claim.
 
+## Upgrading from 0.14.x
+
+0.15.0 changes two things about chart-created claims (`<component>.persistence.claim`):
+
+- **A disabled sqld, Frankfurter or bank-sync renders no claim.** Before, sqld's and Frankfurter's rendered whenever `claim.storageClassName` was set. A claim that stops rendering stays in the cluster with its data: its `argocd.argoproj.io/sync-options: Prune=false,Delete=false` keeps Argo CD from pruning it (and `helm.sh/resource-policy: keep` keeps it from `helm uninstall`). Argo CD then shows the Application OutOfSync with the claim waiting to be pruned; delete it by hand once the data is no longer needed. Enabling the component again renders the same name and binds the same claim.
+- **An empty `persistence.volume` mounts the chart's claim** when `claim.storageClassName` is set, under the same name `pvc.yaml` gives it (`claim.name` or `<fullname>-<component>-data`). Before, sqld, Frankfurter and bank-sync failed the render and NATS mounted an `emptyDir` next to its claim. An explicit `volume` still wins, so values that point `volume` at the claim render unchanged.
+
 ## Upgrading from 0.9.x
 
 0.10.0 moves the api and worker from sqld to Postgres. Breaking changes:
@@ -567,7 +564,7 @@ Frankfurter's data (when enabled) needs no backup: it re-downloads everything fr
 - New `worker.jobsEnabled` (`WORKER_JOBS_ENABLED`, default `true`) and replicas that honour 0: `api.replicas` and `web.replicas` render as set (0 stops them), `worker.replicas` and `bankSync.replicas` are 0 or 1.
 - New `backup.nfs.server` / `backup.nfs.path` are required while the backup CronJob is enabled.
 
-The sqld claim `<fullname>-sqld-data` is untouched: it is still rendered while `sqld.persistence.claim` is set, and its `Prune=false,Delete=false` and `helm.sh/resource-policy: keep` keep it even when sqld is not enabled. `apps/bank-sync` keeps its own SQLite claim, unchanged.
+The sqld claim `<fullname>-sqld-data` is untouched: its `Prune=false,Delete=false` and `helm.sh/resource-policy: keep` keep it even when sqld is not enabled (since 0.15.0 the chart stops rendering it then; see above). `apps/bank-sync` keeps its own SQLite claim, unchanged.
 
 ## Usage
 
@@ -628,7 +625,7 @@ A required credential (`sessionCookieSecret`, `appEncryptionKey`, and with bank-
 
 ### Render fails: "... must be persistent storage (emptyDir is not persistent)"
 
-`sqld.persistence.volume` (when `sqld.enabled`), `frankfurter.persistence.volume` (when `frankfurter.enabled`) and `attachments.volume` refuse an `emptyDir`, which is wiped with the pod; `attachments.volume` also refuses a `hostPath`, which the api and the worker on different nodes would not share. Before 0.13.1 these guards only caught an unset volume. Use a `persistentVolumeClaim` or `nfs:` volume instead.
+`sqld.persistence.volume` (when `sqld.enabled`), `frankfurter.persistence.volume` (when `frankfurter.enabled`), `bankSync.persistence.volume` (when `bankSync.enabled`) and `attachments.volume` refuse an `emptyDir`, which is wiped with the pod; `attachments.volume` also refuses a `hostPath`, which the api and the worker on different nodes would not share. Before 0.13.1 these guards only caught an unset volume. Use a `persistentVolumeClaim` or `nfs:` volume instead, or (not for attachments) leave the volume empty and set `<component>.persistence.claim` so the chart creates and mounts the claim.
 
 ### Web frontend shows "API origin not configured"
 

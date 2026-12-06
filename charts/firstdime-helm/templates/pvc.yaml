@@ -1,10 +1,11 @@
 {{- range $component := list "sqld" "nats" "frankfurter" "bankSync" }}
-{{- $persistence := (index $.Values $component).persistence }}
+{{- $values := index $.Values $component }}
+{{- $persistence := $values.persistence }}
 {{- /* Resource names and labels: bankSync -> bank-sync. */}}
 {{- $slug := kebabcase $component }}
 {{- $claim := $persistence.claim | default dict }}
-{{- /* bank-sync's claim only renders with bank-sync itself (off means no bank-sync resources at all). */}}
-{{- if and $claim.storageClassName (or (ne $component "bankSync") $.Values.bankSync.enabled) }}
+{{- /* A disabled component gets no claim (NATS has no toggle and always runs). */}}
+{{- if and $claim.storageClassName (or (eq $component "nats") $values.enabled) }}
 {{- if not $claim.size }}
 {{- fail (printf "firstdime-helm: %s.persistence.claim.size is required" $component) }}
 {{- end }}
@@ -12,7 +13,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ $claim.name | default (printf "%s-%s-data" (include "firstdime-helm.fullname" $) $slug) }}
+  name: {{ include "firstdime-helm.claimName" (dict "context" $ "component" $component) }}
   labels:
     {{- include "firstdime-helm.labels" (dict "context" $ "name" $slug "component" "storage") | nindent 4 }}
   annotations:

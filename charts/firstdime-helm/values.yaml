@@ -186,16 +186,17 @@ sqld:
     # Consecutive failures before kubelet restarts sqld: a stuck write lock is
     # cleared within about failureThreshold x periodSeconds.
     failureThreshold: 3
-  # Volume source for sqld database file (REQUIRED). Each value is the full
-  # body of a Kubernetes volume source (excluding `name`) -- nfs, hostPath,
-  # persistentVolumeClaim, etc. On NFS, fsGroup is not applied; the directory
-  # must be writable by uid 1000.
+  # Volume source for sqld database file (REQUIRED unless `claim` is set). Each
+  # value is the full body of a Kubernetes volume source (excluding `name`) --
+  # nfs, hostPath, persistentVolumeClaim, etc. On NFS, fsGroup is not applied;
+  # the directory must be writable by uid 1000.
   persistence:
     volume:
     # Optional: have the chart create a PVC named
     # <fullname>-sqld-data, where <fullname> is the release name if it
-    # contains "firstdime", else <release>-firstdime. Point `volume` at it with
-    # persistentVolumeClaim.claimName. Kept on uninstall/prune.
+    # contains "firstdime", else <release>-firstdime. Leave `volume` empty to
+    # mount it (an explicit `volume` wins). Kept on uninstall/prune; not
+    # rendered while sqld is disabled.
     claim:
       # Optional PVC name (default <fullname>-<component>-data).
       name: ""
@@ -235,11 +236,13 @@ frankfurter:
   # Volume source for Frankfurter's SQLite database (REQUIRED when enabled),
   # mounted at /app/data (DATABASE_URL is set to sqlite:///app/data/frankfurter.sqlite3).
   # A {volume, claim, subPath} map: `volume` is the body of a Kubernetes volume
-  # source (nfs, persistentVolumeClaim, ...), as in sqld.persistence. Size the claim at 5Gi or more: a partial
+  # source (nfs, persistentVolumeClaim, ...), as in sqld.persistence; leave it
+  # empty to mount the chart-created claim. Size the claim at 5Gi or more: a partial
   # backfill (9 of 104 providers) was already 170 MB. claim.name overrides the
   # chart-created PVC's name (default <fullname>-frankfurter-data),
   # e.g. to move to another storage class: a claim's class can't be changed in
-  # place, and the old claim is kept (resource-policy keep).
+  # place, and the old claim is kept (resource-policy keep). No claim is
+  # rendered while Frankfurter is disabled.
   persistence:
     volume:
     claim:
@@ -325,8 +328,9 @@ bankSync:
   extraEnv: []
   # Volume source for the SQLite database (REQUIRED when enabled), mounted at
   # /app/.data (BANK_SYNC_DB_PATH=/app/.data/bank-sync.db). A {volume, claim,
-  # subPath} map, `volume` being the body of a Kubernetes volume source;
-  # claim.name defaults to <fullname>-bank-sync-data.
+  # subPath} map, `volume` being the body of a Kubernetes volume source (leave
+  # it empty to mount the chart-created claim); claim.name defaults to
+  # <fullname>-bank-sync-data.
   persistence:
     volume:
     claim:
@@ -475,9 +479,9 @@ nats:
   fsGroup: 1000
   # Volume source for NATS JetStream file storage. Each value is the full
   # body of a Kubernetes volume source (excluding `name`) -- nfs, hostPath,
-  # persistentVolumeClaim, etc. Left empty (emptyDir, non-persistent) by
-  # default since the right backend is environment-specific; set explicitly
-  # by the caller, e.g.:
+  # persistentVolumeClaim, etc. Left empty by default since the right backend
+  # is environment-specific: empty mounts the chart-created claim when `claim`
+  # is set, else an emptyDir (non-persistent). Set explicitly by the caller, e.g.:
   #   persistence:
   #     volume:
   #       nfs:
@@ -488,8 +492,8 @@ nats:
   persistence:
     volume: {}
     # Optional: have the chart create a PVC named
-    # <fullname>-nats-data. Point `volume` at it with
-    # persistentVolumeClaim.claimName. Kept on uninstall/prune.
+    # <fullname>-nats-data. Leave `volume` empty to mount it (an explicit
+    # `volume` wins). Kept on uninstall/prune.
     claim:
       # Optional PVC name (default <fullname>-<component>-data).
       name: ""

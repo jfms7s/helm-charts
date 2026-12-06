@@ -96,6 +96,33 @@ Pass: (dict "credentialName" "sessionCookieSecret" "credential" .Values.sessionC
 {{- end -}}
 
 {{/*
+Name of a component's chart-created PVC: persistence.claim.name, else
+<fullname>-<component>-data (bankSync -> bank-sync). pvc.yaml names the claim
+with this and dataVolume mounts it, so the two always match.
+Pass (dict "context" $ "component" "sqld|nats|frankfurter|bankSync").
+*/}}
+{{- define "firstdime-helm.claimName" -}}
+{{- $claim := (index .context.Values .component).persistence.claim | default dict -}}
+{{- $claim.name | default (printf "%s-%s-data" (include "firstdime-helm.fullname" .context) (kebabcase .component)) -}}
+{{- end -}}
+
+{{/*
+A component's data volume source, as YAML (no `name`): persistence.volume when
+set (an explicit volume wins), else the chart's own claim when
+persistence.claim.storageClassName is set, else nothing. Same arguments as
+firstdime-helm.claimName. Guards check this effective volume via fromYaml.
+*/}}
+{{- define "firstdime-helm.dataVolume" -}}
+{{- $persistence := (index .context.Values .component).persistence -}}
+{{- if $persistence.volume -}}
+{{- toYaml $persistence.volume -}}
+{{- else if ($persistence.claim | default dict).storageClassName -}}
+persistentVolumeClaim:
+  claimName: {{ include "firstdime-helm.claimName" . | quote }}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Fail the render unless a volume source is persistent storage: it must be set
 and not an emptyDir (and, with noHostPath, not a hostPath either).
 Pass: (dict "volume" .Values.sqld.persistence.volume "message" "sqld.persistence.volume must be ...")
@@ -188,8 +215,9 @@ than as a crash-looping pod.
 {{- if not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" $bs.host) -}}
   {{- fail (printf "firstdime-helm: bankSync.host must be a bare lower-case hostname, no scheme, port or path (got %q)" $bs.host) -}}
 {{- end -}}
-{{- if or (not $bs.persistence.volume) (hasKey $bs.persistence.volume "emptyDir") -}}
-  {{- fail "firstdime-helm: bankSync.persistence.volume must be persistent storage, not emptyDir (its SQLite database lives there)" -}}
+{{- $dataVolume := fromYaml (include "firstdime-helm.dataVolume" (dict "context" $ "component" "bankSync")) -}}
+{{- if or (not $dataVolume) (hasKey $dataVolume "emptyDir") -}}
+  {{- fail "firstdime-helm: bankSync.persistence.volume must be persistent storage, not emptyDir (its SQLite database lives there), or empty with bankSync.persistence.claim set" -}}
 {{- end -}}
 {{- if or (not $bs.privateKeySecret.name) (not $bs.privateKeySecret.key) -}}
   {{- fail "firstdime-helm: bankSync.privateKeySecret.name and .key must be set (the Secret holding the Enable Banking private key)" -}}

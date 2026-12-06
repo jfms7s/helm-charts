@@ -233,14 +233,50 @@ tests:
       - failedTemplate:
           errorPattern: "bankSync.host must be a bare lower-case hostname"
 
-  - it: fails without a persistence volume
+  - it: fails without a persistence volume or claim
+    values:
+      - ../ci/bank-sync-values.yaml
+    set:
+      bankSync.persistence.volume: null
+      bankSync.persistence.claim: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "bankSync.persistence.volume must be persistent storage"
+
+  - it: fails on an emptyDir persistence volume even with a claim
+    values:
+      - ../ci/bank-sync-values.yaml
+    set:
+      bankSync.persistence.volume: {emptyDir: {}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "bankSync.persistence.volume must be persistent storage"
+
+  - it: mounts the chart's own claim when the claim is set and the volume is empty
     values:
       - ../ci/bank-sync-values.yaml
     set:
       bankSync.persistence.volume: null
     asserts:
-      - failedTemplate:
-          errorPattern: "bankSync.persistence.volume must be persistent storage"
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: RELEASE-NAME-firstdime-bank-sync-data
+
+  - it: keeps an explicit volume over the chart's own claim
+    values:
+      - ../ci/bank-sync-values.yaml
+    set:
+      bankSync.persistence.volume: {persistentVolumeClaim: {claimName: hand-made}}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: hand-made
 
   - it: fails without the private key Secret
     values:
