@@ -2,7 +2,7 @@ apiVersion: v2
 name: meiun-helm
 description: A Helm chart for deploying meiun, a village sim of LLM-driven villagers, on Kubernetes
 type: application
-version: 0.2.0
+version: 0.2.1
 appVersion: "v0.1.0"
 keywords:
   - meiun
