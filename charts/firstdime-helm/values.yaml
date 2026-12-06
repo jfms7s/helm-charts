@@ -35,8 +35,14 @@ postgres:
   config:
     max_connections: "30"
     shared_buffers: "128MB"
+  # Every container in this chart requests CPU (so the scheduler counts it and it doesn't get the
+  # minimum CPU weight on a busy node) and sets no CPU limit (a limit throttles Node startup and
+  # migrations on the Pis). The requests sit at or above each container's measured p95 (Prometheus,
+  # 7 days to 2026-12-06), except Postgres: its 50m, the deployed value, is just under its p95 of 59m.
+  # Backup, copyJob and Frankfurter had no samples.
   resources:
     requests:
+      cpu: 50m
       memory: 256Mi
     limits:
       memory: 512Mi
@@ -61,6 +67,7 @@ postgres:
       key: DATABASE_URL
     resources:
       requests:
+        cpu: 10m
         memory: 16Mi
       limits:
         memory: 64Mi
@@ -92,6 +99,7 @@ backup:
   runAsGroup: 999
   resources:
     requests:
+      cpu: 25m
       memory: 64Mi
     limits:
       memory: 256Mi
@@ -126,6 +134,7 @@ copyJob:
   waitTimeoutSeconds: 600
   resources:
     requests:
+      cpu: 50m
       memory: 256Mi
     limits:
       memory: 1Gi
@@ -145,6 +154,7 @@ sqld:
     pullPolicy: IfNotPresent
   resources:
     requests:
+      cpu: 10m
       memory: 160Mi
     limits:
       memory: 384Mi
@@ -213,6 +223,7 @@ frankfurter:
   # Measured 2026-10-06 (v2.6.1): ~470-500 MB container usage during the initial backfill.
   resources:
     requests:
+      cpu: 25m
       memory: 384Mi
     limits:
       memory: 768Mi
@@ -303,6 +314,7 @@ bankSync:
     key: eb-private-key
   resources:
     requests:
+      cpu: 10m
       memory: 96Mi
     limits:
       memory: 256Mi
@@ -336,6 +348,7 @@ api:
   replicas: 1
   resources:
     requests:
+      cpu: 25m
       memory: 160Mi
     limits:
       memory: 384Mi
@@ -377,6 +390,7 @@ worker:
     pullPolicy: IfNotPresent
   resources:
     requests:
+      cpu: 50m
       memory: 160Mi
     limits:
       memory: 384Mi
@@ -411,6 +425,7 @@ web:
   replicas: 1
   resources:
     requests:
+      cpu: 10m
       memory: 16Mi
     limits:
       memory: 64Mi
@@ -437,6 +452,7 @@ nats:
       pullPolicy: IfNotPresent
     resources:
       requests:
+        cpu: 5m
         memory: 16Mi
       limits:
         memory: 64Mi
@@ -449,6 +465,7 @@ nats:
     pullPolicy: IfNotPresent
   resources:
     requests:
+      cpu: 10m
       memory: 32Mi
     limits:
       memory: 128Mi

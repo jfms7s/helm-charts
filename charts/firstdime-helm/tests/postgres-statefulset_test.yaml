@@ -272,6 +272,7 @@ tests:
           path: spec.template.spec.containers[0].resources
           value:
             requests:
+              cpu: 50m
               memory: 256Mi
             limits:
               memory: 512Mi

@@ -161,12 +161,12 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `postgres.storageClass` / `postgres.size` | Storage class (block storage, never NFS) and size of the data claim. Both required; the claim template is immutable once created | `synology-iscsi` / `2Gi` |
 | `postgres.initdbArgs` | initdb flags, first start only | `--locale=C --encoding=UTF8` |
 | `postgres.config` | Server settings, each `-c key=value`, values quoted strings (a bare number fails the render). Merges with the defaults; a `null` drops a key | `max_connections: "30"`, `shared_buffers: "128MB"` |
-| `postgres.resources` | Requests/limits (sized for a 4 GB Pi) | `256Mi` / `512Mi` memory |
+| `postgres.resources` | Requests/limits (sized for a 4 GB Pi) | `50m` CPU request; `256Mi` / `512Mi` memory |
 | `postgres.nodeSelector` / `postgres.tolerations` / `postgres.affinity` | Pod placement | `{}` / `[]` / `{}` |
 | `postgres.exporter.enabled` | Deploy `postgres_exporter` as its own Deployment (`<fullname>-postgres-exporter`, needs `postgres.enabled`). See [Postgres metrics](#postgres-metrics) | `false` |
 | `postgres.exporter.image.{repository,tag,pullPolicy}` | Exporter image (callers may pin a digest) | `quay.io/prometheuscommunity/postgres-exporter`, `v0.20.1`, `IfNotPresent` |
 | `postgres.exporter.dsnSecret.{name,key}` | Secret and key holding the exporter's connection URL (`DATA_SOURCE_NAME`). An empty name means `postgres.existingSecret`, so by default the exporter logs in as the application user through `DATABASE_URL`. The key is required | `""`, `DATABASE_URL` |
-| `postgres.exporter.resources` | Requests/limits of the exporter | `16Mi` / `64Mi` memory |
+| `postgres.exporter.resources` | Requests/limits of the exporter | `10m` CPU request; `16Mi` / `64Mi` memory |
 | `postgres.exporter.nodeSelector` / `postgres.exporter.tolerations` / `postgres.exporter.affinity` | Pod placement for the exporter | `{}` / `[]` / `{}` |
 | `monitoring.enabled` | Render Prometheus Operator monitors: one `PodMonitor` each for `postgres.exporter`, `worker.metrics` and `nats.exporter`, for whichever of them is enabled. Rendered only when the cluster serves `monitoring.coreos.com/v1/PodMonitor` | `false` |
 | `monitoring.interval` / `monitoring.labels` | Scrape interval, and extra labels on the monitors (e.g. for a Prometheus `podMonitorSelector`) | `30s` / `{}` |
@@ -174,7 +174,7 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `backup.schedule` | Cron expression, always UTC | `30 2 * * *` |
 | `backup.retainCount` | Dumps kept on the NAS (whole number, 1 or more) | `14` |
 | `backup.runAsUser` / `backup.runAsGroup` | uid/gid of the backup pod; must own the NFS directory | `999` / `999` |
-| `backup.resources` | Requests/limits of the backup container | `64Mi` / `256Mi` memory |
+| `backup.resources` | Requests/limits of the backup container | `25m` CPU request; `64Mi` / `256Mi` memory |
 | `copyJob.enabled` | Render the one-shot copy Job. See [Copy Job](#copy-job) | `false` |
 | `copyJob.mode` | `copy` (copy then verify; Job `<fullname>-copy`) or `verify` (`--verify-only`; Job `<fullname>-copy-verify`) | `copy` |
 | `copyJob.image.{repository,tag,pullPolicy}` | PR 8's image with the copy script. Repository and tag are required when enabled (the render fails while either is empty) | `ghcr.io/jfms7s/firstdime-migrate-sqlite-to-pg`, `""`, `IfNotPresent` |
@@ -182,7 +182,7 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `copyJob.sourceUrl` | libSQL URL of the sqld being copied (`libsql://`, `http(s)://`, `ws(s)://`); empty = this chart's own sqld, which then needs `sqld.enabled: true` | `""` |
 | `copyJob.sourceTokenSecret.{name,key}` | Secret key with sqld's auth token (required when enabled), exposed as `COPY_SOURCE_TOKEN` | `""` |
 | `copyJob.waitTimeoutSeconds` | Seconds each init container waits (Postgres, then the source) before failing the Job | `600` |
-| `copyJob.activeDeadlineSeconds` / `copyJob.resources` / `copyJob.nodeSelector` / `copyJob.tolerations` / `copyJob.affinity` | Deadline, requests/limits (`256Mi` / `1Gi`) and pod placement | `3600` |
+| `copyJob.activeDeadlineSeconds` / `copyJob.resources` / `copyJob.nodeSelector` / `copyJob.tolerations` / `copyJob.affinity` | Deadline, requests/limits (`50m` CPU request; `256Mi` / `1Gi` memory) and pod placement | `3600` |
 | `api.replicas` / `web.replicas` | Whole number, 0 or more; 0 stops it (cutover) | `1` |
 | `api.probes.startup.{initialDelaySeconds,periodSeconds,timeoutSeconds,failureThreshold}` | Startup probe (`GET /health`) timing | `0`, `10`, `3`, `30` |
 | `api.probes.readiness.{initialDelaySeconds,periodSeconds,timeoutSeconds,failureThreshold}` | Readiness probe timing; a slow pod leaves the Service within seconds | `0`, `10`, `3`, `3` |
@@ -191,7 +191,7 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `worker.metrics.enabled` / `worker.metrics.port` | Declare the worker's `metrics` container port and set `WORKER_METRICS_PORT`, so the worker serves Prometheus `/metrics` there (never routed by an Ingress). Needs a worker image that has the metrics server. See [Health metrics](#health-metrics) | `false` / `9464` |
 | `nats.exporter.enabled` | Deploy `prometheus-nats-exporter` as its own Deployment (`<fullname>-nats-exporter`). See [Health metrics](#health-metrics) | `false` |
 | `nats.exporter.image.{repository,tag,pullPolicy}` | Exporter image (Docker Hub only; `mirror.gcr.io/natsio/prometheus-nats-exporter` serves the same tags). Callers may pin a digest | `docker.io/natsio/prometheus-nats-exporter`, `0.20.3`, `IfNotPresent` |
-| `nats.exporter.resources` / `nats.exporter.nodeSelector` / `nats.exporter.tolerations` / `nats.exporter.affinity` | Requests/limits and pod placement of the exporter | `16Mi` / `64Mi` memory; `{}` / `[]` / `{}` |
+| `nats.exporter.resources` / `nats.exporter.nodeSelector` / `nats.exporter.tolerations` / `nats.exporter.affinity` | Requests/limits and pod placement of the exporter | `5m` CPU request; `16Mi` / `64Mi` memory; `{}` / `[]` / `{}` |
 | `worker.jobsEnabled` | `WORKER_JOBS_ENABLED`: `false` runs no scheduled job and no outbound runner (webhooks, email, notifications) while the relay and the event consumers keep running. Must be a boolean | `true` |
 | `sqld.enabled` | Deploy the legacy sqld (copy source during the cutover window; rollback). The api and worker never connect to it | `false` |
 | `registrationEnabled` | Allow new user registration via sign-up form | `true` |
@@ -228,26 +228,49 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 
 ### Resource Tuning
 
-Memory requests and limits are set for a Raspberry Pi environment (4 GB):
+Every container requests CPU and memory and sets a memory limit, sized for a Raspberry Pi
+environment (4 GB). The CPU requests sit at or above each container's measured p95 (Prometheus,
+7 days to 2026-12-06), except Postgres: its `50m`, the deployed value, is just under its p95 of 59m.
+Backup, copyJob and Frankfurter had no samples. The copy Job's two init
+containers (`wait-for-postgres`, `wait-for-source`) request `5m` CPU, set in the template.
 
 ```yaml
 postgres:
   resources:
     requests:
+      cpu: 50m
       memory: 256Mi
     limits:
       memory: 512Mi
+  exporter:                  # Only when postgres.exporter.enabled.
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        memory: 64Mi
 
 backup:
   resources:
     requests:
+      cpu: 25m
       memory: 64Mi
     limits:
       memory: 256Mi
 
+# Only when copyJob.enabled.
+copyJob:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
 api:
   resources:
     requests:
+      cpu: 25m
       memory: 160Mi
     limits:
       memory: 384Mi
@@ -255,6 +278,7 @@ api:
 worker:
   resources:
     requests:
+      cpu: 50m
       memory: 160Mi
     limits:
       memory: 384Mi
@@ -262,6 +286,7 @@ worker:
 web:
   resources:
     requests:
+      cpu: 10m
       memory: 16Mi
     limits:
       memory: 64Mi
@@ -269,15 +294,33 @@ web:
 nats:
   resources:
     requests:
+      cpu: 10m
       memory: 32Mi
     limits:
       memory: 128Mi
+  exporter:                  # Only when nats.exporter.enabled.
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        memory: 64Mi
+
+# Only when sqld.enabled (legacy).
+sqld:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 160Mi
+    limits:
+      memory: 384Mi
 
 # Only when frankfurter.enabled: measured 2026-10-06 (v2.6.1) at ~470-500 MB
 # container usage during its initial backfill.
 frankfurter:
   resources:
     requests:
+      cpu: 25m
       memory: 384Mi
     limits:
       memory: 768Mi
@@ -286,6 +329,7 @@ frankfurter:
 bankSync:
   resources:
     requests:
+      cpu: 10m
       memory: 96Mi
     limits:
       memory: 256Mi
@@ -353,7 +397,7 @@ The api and the worker run on Postgres 18. The chart renders a single-replica St
 - **Secret**: `postgres.existingSecret` (required) names a Secret with `POSTGRES_PASSWORD` (read by initdb on the first start only: changing it later does not change the database's password) and `DATABASE_URL`, which everything else reads: the api, worker, backup and copy Job. The expected URL is `postgres://firstdime:<url-encoded password>@<fullname>-postgres:5432/firstdime`.
 - **Collation and time zone**: initdb runs with `--locale=C --encoding=UTF8` (text sorts by bytes, as SQLite's BINARY did) and the server runs in UTC.
 - **Claim**: `data-<fullname>-postgres-0`, kept on uninstall (`persistentVolumeClaimRetentionPolicy: Retain`, `helm.sh/resource-policy: keep`, and Argo CD `Prune=false,Delete=false`). The volumeClaimTemplate is immutable, so changing `postgres.storageClass` or `postgres.size` makes Argo CD fail the sync. `kubectl delete statefulset <fullname>-postgres --cascade=orphan` only clears that error: the recreated StatefulSet adopts the existing pod and claim, so neither size nor class changes. A size change needs a manual PVC patch (if the storage class allows expansion); a class change needs a dump and a restore onto a new claim.
-- **Resources**: 256Mi requested, 512Mi limit, `shared_buffers: 128MB` and `max_connections: 30`, sized for a 4 GB Pi.
+- **Resources**: 50m CPU and 256Mi requested, a 512Mi memory limit (no CPU limit), `shared_buffers: 128MB` and `max_connections: 30`, sized for a 4 GB Pi.
 - **`database.*` is gone**: `database.url` and `database.authToken` were removed in 0.10.0. Passing a `database` key fails the render.
 
 ## Postgres metrics
