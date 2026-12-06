@@ -16,6 +16,29 @@ tests:
           path: spec.type
           value: ClusterIP
       - equal:
+          path: spec.selector["app.kubernetes.io/name"]
+          value: nats
+
+  - it: exposes only the client port by default (monitoring port stays on the pod)
+    asserts:
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+      - equal:
+          path: spec.ports[0].port
+          value: 4222
+      - equal:
+          path: spec.ports[0].name
+          value: client
+
+  - it: also exposes the monitoring port when the NATS exporter is enabled (it scrapes 8222 through the Service)
+    set:
+      nats.exporter.enabled: true
+    asserts:
+      - lengthEqual:
+          path: spec.ports
+          count: 2
+      - equal:
           path: spec.ports[0].port
           value: 4222
       - equal:
@@ -28,5 +51,5 @@ tests:
           path: spec.ports[1].name
           value: monitor
       - equal:
-          path: spec.selector["app.kubernetes.io/name"]
-          value: nats
+          path: spec.ports[1].targetPort
+          value: monitor

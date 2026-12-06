@@ -11,9 +11,13 @@ spec:
       targetPort: client
       protocol: TCP
       name: client
+    {{- /* The HTTP monitoring port (server, stream and consumer metadata) stays on the pod for the probes, and is
+    published here only for the NATS exporter, which scrapes it through this Service. */}}
+    {{- if .Values.nats.exporter.enabled }}
     - port: 8222
       targetPort: monitor
       protocol: TCP
       name: monitor
+    {{- end }}
   selector:
     {{- include "firstdime-helm.selectorLabels" (dict "context" $ "name" "nats") | nindent 4 }}
