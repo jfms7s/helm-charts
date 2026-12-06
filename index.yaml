@@ -829,6 +829,25 @@ entries:
   firstdime-helm:
   - apiVersion: v2
     appVersion: 0.18.0
+    created: "2026-12-06T15:52:09.84694159Z"
+    description: A Helm chart for deploying First Dime (Number One Dime) on Kubernetes
+    digest: af7d86e8f827b5a4e691651dedbde75aea16158e9f844fd92838e2fbc2f7b8bb
+    keywords:
+    - firstdime
+    - personal-finance
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: firstdime-helm
+    sources:
+    - https://github.com/jfms7s/firstdime
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/firstdime-helm-0.14.0/firstdime-helm-0.14.0.tgz
+    version: 0.14.0
+  - apiVersion: v2
+    appVersion: 0.18.0
     created: "2026-12-06T13:38:56.904339142Z"
     description: A Helm chart for deploying First Dime (Number One Dime) on Kubernetes
     digest: 363efad90748bc7d72424a8e5d15a37e3e67bb262f01774199f48784539bec5a
@@ -1018,6 +1037,26 @@ entries:
     - https://github.com/jfms7s/helm-charts/releases/download/firstdime-helm-0.7.0/firstdime-helm-0.7.0.tgz
     version: 0.7.0
   meiun-helm:
+  - apiVersion: v2
+    appVersion: v0.1.0
+    created: "2026-12-06T15:52:10.058821642Z"
+    description: A Helm chart for deploying meiun, a village sim of LLM-driven villagers,
+      on Kubernetes
+    digest: bc6c88415a6b35a41fc8f80c211a767f2f70d6fb618a958b4ffb087ecd2fe91c
+    keywords:
+    - meiun
+    - game
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: meiun-helm
+    sources:
+    - https://github.com/jfms7s/meiun
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/meiun-helm-0.2.0/meiun-helm-0.2.0.tgz
+    version: 0.2.0
   - apiVersion: v2
     appVersion: v0.1.0
     created: "2026-10-16T21:31:46.31263149Z"
@@ -1947,6 +1986,27 @@ entries:
   tompero-helm:
   - apiVersion: v2
     appVersion: v0.1.0
+    created: "2026-12-06T15:52:10.330763391Z"
+    description: A Helm chart for Chez Tomperô, a self-hosted recipe manager and meal
+      planner
+    digest: 47090688ffc72f8bcd8b07a99a68a61a912b54b1fc6f20ffcc5b9674d9e94f30
+    keywords:
+    - tompero
+    - recipes
+    - meal-planner
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: tompero-helm
+    sources:
+    - https://github.com/jfms7s/tompero
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/tompero-helm-0.3.0/tompero-helm-0.3.0.tgz
+    version: 0.3.0
+  - apiVersion: v2
+    appVersion: v0.1.0
     created: "2026-10-20T22:45:11.740145776Z"
     description: A Helm chart for Chez Tomperô, a self-hosted recipe manager and meal
       planner
@@ -2051,4 +2111,4 @@ entries:
     urls:
     - https://github.com/jfms7s/helm-charts/releases/download/volley-helm-0.1.0/volley-helm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-06T13:38:56.90470186Z"
+generated: "2026-12-06T15:52:10.330959319Z"
