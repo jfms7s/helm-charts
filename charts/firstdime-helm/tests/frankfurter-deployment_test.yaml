@@ -211,6 +211,46 @@ tests:
       - failedTemplate:
           errorPattern: "frankfurter.persistence.volume must be persistent storage .*\\(emptyDir is not persistent\\)"
 
+
+  - it: mounts the chart's own claim when the claim is set and the volume is empty
+    set:
+      frankfurter.enabled: true
+      frankfurter.persistence.volume: null
+      frankfurter.persistence.claim: {storageClassName: synology-iscsi, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: RELEASE-NAME-firstdime-frankfurter-data
+
+  - it: mounts claim.name when the claim is named and the volume is empty
+    set:
+      frankfurter.enabled: true
+      frankfurter.persistence.volume: null
+      frankfurter.persistence.claim: {name: frankfurter-local, storageClassName: local-path, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: frankfurter-local
+
+  - it: keeps an explicit volume over the chart's own claim
+    set:
+      frankfurter.enabled: true
+      frankfurter.persistence.volume: {persistentVolumeClaim: {claimName: hand-made}}
+      frankfurter.persistence.claim: {storageClassName: synology-iscsi, size: 1Gi}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: hand-made
+
   - it: renders imagePullSecrets when set
     set:
       imagePullSecrets:

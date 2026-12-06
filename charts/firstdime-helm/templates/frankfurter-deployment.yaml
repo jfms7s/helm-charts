@@ -1,5 +1,6 @@
 {{- if .Values.frankfurter.enabled }}
-{{- include "firstdime-helm.requirePersistentVolume" (dict "volume" .Values.frankfurter.persistence.volume "message" "frankfurter.persistence.volume must be persistent storage (its SQLite database lives there)") }}
+{{- $dataVolume := include "firstdime-helm.dataVolume" (dict "context" $ "component" "frankfurter") }}
+{{- include "firstdime-helm.requirePersistentVolume" (dict "volume" (fromYaml $dataVolume) "message" "frankfurter.persistence.volume must be persistent storage (its SQLite database lives there), or empty with frankfurter.persistence.claim set") }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -103,7 +104,7 @@ spec:
               mountPath: /tmp
       volumes:
         - name: data
-          {{- toYaml .Values.frankfurter.persistence.volume | nindent 10 }}
+          {{- $dataVolume | nindent 10 }}
         - name: tmp
           emptyDir: {}
 {{- end }}

@@ -70,6 +70,7 @@ tests:
 
   - it: renders the frankfurter claim when configured
     set:
+      frankfurter.enabled: true
       frankfurter.persistence.claim: {storageClassName: synology-iscsi, size: 2Gi}
     asserts:
       - hasDocuments:
@@ -83,6 +84,7 @@ tests:
 
   - it: names the claim from claim.name when set (moving to another storage class)
     set:
+      frankfurter.enabled: true
       frankfurter.persistence.claim:
         name: frankfurter-local
         storageClassName: local-path
@@ -123,3 +125,29 @@ tests:
       - equal:
           path: metadata.annotations["helm.sh/resource-policy"]
           value: keep
+
+  - it: renders no sqld claim while sqld is disabled
+    set:
+      sqld.enabled: false
+      sqld.persistence.claim: {storageClassName: synology-iscsi, size: 2Gi}
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders no frankfurter claim while frankfurter is disabled
+    set:
+      frankfurter.enabled: false
+      frankfurter.persistence.claim: {storageClassName: synology-iscsi, size: 5Gi}
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders the nats claim (nats has no toggle)
+    set:
+      nats.persistence.claim: {storageClassName: synology-iscsi, size: 1Gi}
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-firstdime-nats-data

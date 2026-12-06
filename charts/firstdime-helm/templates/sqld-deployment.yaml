@@ -1,5 +1,6 @@
 {{- if .Values.sqld.enabled }}
-{{- include "firstdime-helm.requirePersistentVolume" (dict "volume" .Values.sqld.persistence.volume "message" "sqld.persistence.volume must be persistent storage (the database lives there)") }}
+{{- $dataVolume := include "firstdime-helm.dataVolume" (dict "context" $ "component" "sqld") }}
+{{- include "firstdime-helm.requirePersistentVolume" (dict "volume" (fromYaml $dataVolume) "message" "sqld.persistence.volume must be persistent storage (the database lives there), or empty with sqld.persistence.claim set") }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -112,7 +113,7 @@ spec:
               mountPath: /tmp
       volumes:
         - name: data
-          {{- toYaml .Values.sqld.persistence.volume | nindent 10 }}
+          {{- $dataVolume | nindent 10 }}
         - name: tmp
           emptyDir: {}
 {{- end }}

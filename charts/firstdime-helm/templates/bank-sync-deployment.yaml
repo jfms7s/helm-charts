@@ -138,7 +138,7 @@ spec:
               mountPath: /tmp
       volumes:
         - name: data
-          {{- toYaml .Values.bankSync.persistence.volume | nindent 10 }}
+          {{- include "firstdime-helm.dataVolume" (dict "context" $ "component" "bankSync") | nindent 10 }}
         # Only the key itself, not the rest of the Secret.
         - name: eb-private-key
           secret:
