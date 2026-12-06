@@ -17,7 +17,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "firstdime-helm.labels" (dict "context" $ "name" "nats" "component" "message-bus") | nindent 8 }}
+        {{- include "firstdime-helm.podLabels" (dict "context" $ "name" "nats" "component" "message-bus") | nindent 8 }}
     spec:
       securityContext:
         runAsNonRoot: true

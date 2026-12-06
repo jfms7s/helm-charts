@@ -21,12 +21,21 @@ Base name for every resource: the release name when it already says meiun (relea
 Standard labels for a component. Pass (dict "context" $ "name" "api|worker|web|postgres" "component" "...").
 */}}
 {{- define "meiun-helm.labels" -}}
+{{ include "meiun-helm.podLabels" . }}
+helm.sh/chart: {{ include "meiun-helm.chart" .context }}
+{{- end -}}
+
+{{/*
+Pod-template labels: the standard labels minus helm.sh/chart, so a chart
+release that does not change a workload's spec does not restart its pods.
+Same arguments as meiun-helm.labels.
+*/}}
+{{- define "meiun-helm.podLabels" -}}
 app.kubernetes.io/name: {{ .name }}
 app.kubernetes.io/instance: {{ .context.Release.Name }}
 app.kubernetes.io/component: {{ .component }}
 app.kubernetes.io/part-of: meiun
 app.kubernetes.io/managed-by: {{ .context.Release.Service }}
-helm.sh/chart: {{ include "meiun-helm.chart" .context }}
 {{- end -}}
 
 {{/*
