@@ -199,6 +199,9 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `tz` | Time zone (IANA format) | `UTC` |
 | `ingress.api.host` | API server hostname | `budget-api.example.com` |
 | `ingress.web.host` | Web frontend hostname | `budget.example.com` |
+| `ingress.enabled` | Render the api and web Ingresses. With `false`, `webOrigin` and `apiOrigin` must both be set (the render fails otherwise): the hosts are not served, so no origin is derived from them | `true` |
+| `webOrigin` | `WEB_ORIGIN` for the api and the worker (CORS, session cookies). Empty derives `https://<ingress.web.host>`. Set or derived, it must be an origin (`^https?://[^/]+$`: scheme and host, no path) or the render fails naming the key it came from; with neither set the env var is left out | `""` |
+| `apiOrigin` | `API_ORIGIN` for the web frontend. Empty derives `https://<ingress.api.host>`. Validated like `webOrigin`; with neither set the env var is left out | `""` |
 | `smtp.url.value` or `valueFrom` | SMTP server URL (enables email notifications) | `` |
 | `smtp.from.value` or `valueFrom` | From email address | `` |
 | `imagePullSecrets` | Image pull secrets for private registries | `[]` |
@@ -629,7 +632,11 @@ A required credential (`sessionCookieSecret`, `appEncryptionKey`, and with bank-
 
 ### Web frontend shows "API origin not configured"
 
-The `API_ORIGIN` environment variable is not set. Check that `ingress.api.host` is configured or explicitly set `apiOrigin`.
+The `API_ORIGIN` environment variable is not set: since 0.15.1 the chart leaves it out when neither `apiOrigin` nor `ingress.api.host` is set (before, it rendered `https://`). Set `ingress.api.host` or `apiOrigin`.
+
+### Render fails: "... must be a valid origin" or "set webOrigin and apiOrigin when ingress.enabled=false"
+
+Since 0.15.1 the derived origins are validated too, not only the overrides: an `ingress.web.host` or `ingress.api.host` that is not a bare host (a path such as `a.b/path`, or a scheme such as `https://a.b`) fails the render, naming the key. With `ingress.enabled: false` the chart no longer derives origins from the placeholder hosts (`budget.example.com`), which broke login: set both `webOrigin` and `apiOrigin` to the URLs the browser uses.
 
 ### Attachments not persisting across pod restarts
 

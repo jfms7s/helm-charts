@@ -280,6 +280,28 @@ tests:
       - failedTemplate:
           errorPattern: "webOrigin must be a valid origin"
 
+  - it: rejects an ingress.web.host that does not make an origin
+    set:
+      ingress.web.host: a.b/path
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.web.host must be a valid origin"
+
+  - it: refuses ingress off without explicit origins
+    set:
+      ingress.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "set webOrigin and apiOrigin when ingress.enabled=false.*missing: webOrigin, apiOrigin"
+
+  - it: refuses ingress off with only webOrigin set
+    set:
+      ingress.enabled: false
+      webOrigin: https://w.example
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.enabled=false.*missing: apiOrigin\\)"
+
   - it: sets EMAIL_CONFIGURED when SMTP URL is configured
     set:
       smtp:

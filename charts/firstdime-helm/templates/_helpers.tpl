@@ -140,13 +140,51 @@ and "noHostPath" true for a volume that several pods on different nodes share.
 {{- end -}}
 
 {{/*
-Validate that an origin override is a valid URL (^https?://[^/]+$).
-Pass: (dict "context" $ "originName" "webOrigin" "origin" .Values.webOrigin)
+Validate that an origin is a valid URL (^https?://[^/]+$). originName is the
+values key it came from (an override, or the ingress host it was derived from).
+Pass: (dict "originName" "webOrigin" "origin" .Values.webOrigin)
 */}}
 {{- define "firstdime-helm.validateOrigin" -}}
 {{- if and (.origin) (not (regexMatch "^https?://[^/]+$" .origin)) -}}
   {{- fail (printf "firstdime-helm: %s must be a valid origin (e.g. https://example.com, got %q)" .originName .origin) -}}
 {{- end -}}
+{{- end -}}
+
+{{/*
+Resolve one origin: the override if set, else https://<ingress.<component>.host>
+if that host is set, else "". A non-empty result is validated, the message
+naming the key it came from. Use the webOrigin/apiOrigin wrappers below.
+Pass: (dict "context" $ "override" "webOrigin" "component" "web")
+*/}}
+{{- define "firstdime-helm.resolveOrigin" -}}
+{{- $values := .context.Values -}}
+{{- $origin := toString (index $values .override | default "") -}}
+{{- $source := .override -}}
+{{- if not $origin -}}
+  {{- $host := toString (dig .component "host" "" ($values.ingress | default dict)) -}}
+  {{- if $host -}}
+    {{- $origin = printf "https://%s" $host -}}
+    {{- $source = printf "ingress.%s.host" .component -}}
+  {{- end -}}
+{{- end -}}
+{{- include "firstdime-helm.validateOrigin" (dict "originName" $source "origin" $origin) -}}
+{{- $origin -}}
+{{- end -}}
+
+{{/*
+WEB_ORIGIN for the api and the worker (CORS, session cookies): webOrigin, else
+https://<ingress.web.host>. Empty when neither is set: leave the env var out.
+*/}}
+{{- define "firstdime-helm.webOrigin" -}}
+{{- include "firstdime-helm.resolveOrigin" (dict "context" . "override" "webOrigin" "component" "web") -}}
+{{- end -}}
+
+{{/*
+API_ORIGIN for the web frontend: apiOrigin, else https://<ingress.api.host>.
+Empty when neither is set: leave the env var out.
+*/}}
+{{- define "firstdime-helm.apiOrigin" -}}
+{{- include "firstdime-helm.resolveOrigin" (dict "context" . "override" "apiOrigin" "component" "api") -}}
 {{- end -}}
 
 {{/*
@@ -188,7 +226,17 @@ credential, a missing database, an unshared attachments volume or a bad origin.
 {{- end -}}
 {{- include "firstdime-helm.requiredCredential" (dict "credentialName" "sessionCookieSecret" "credential" $.Values.sessionCookieSecret) }}
 {{- include "firstdime-helm.requiredCredential" (dict "credentialName" "appEncryptionKey" "credential" $.Values.appEncryptionKey) }}
-{{- include "firstdime-helm.validateOrigin" (dict "context" $ "originName" "webOrigin" "origin" $.Values.webOrigin) }}
+{{- if not ($.Values.ingress | default dict).enabled -}}
+  {{- $missing := list -}}
+  {{- range $key := list "webOrigin" "apiOrigin" -}}
+    {{- if not (index $.Values $key) -}}{{- $missing = append $missing $key -}}{{- end -}}
+  {{- end -}}
+  {{- if $missing -}}
+    {{- fail (printf "firstdime-helm: set webOrigin and apiOrigin when ingress.enabled=false (the ingress hosts are not served, so no origin can be derived from them; missing: %s)" (join ", " $missing)) -}}
+  {{- end -}}
+{{- end -}}
+{{- $_ := include "firstdime-helm.webOrigin" $ -}}
+{{- $_ = include "firstdime-helm.apiOrigin" $ -}}
 {{- if or ($.Values.smtp.url.value) ($.Values.smtp.url.valueFrom) -}}
   {{- if and (or (eq ($.Values.smtp.from.value | default "") "") (eq ($.Values.smtp.from.value | default "") "CHANGE_ME")) (not $.Values.smtp.from.valueFrom) -}}
     {{- fail "firstdime-helm: smtp.from must be set when smtp.url is configured" -}}

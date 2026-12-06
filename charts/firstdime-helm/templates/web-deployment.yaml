@@ -1,5 +1,4 @@
 {{- include "firstdime-helm.validate" . }}
-{{- include "firstdime-helm.validateOrigin" (dict "context" $ "originName" "apiOrigin" "origin" .Values.apiOrigin) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -42,9 +41,11 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.web.port }}
+          {{- with include "firstdime-helm.apiOrigin" . }}
           env:
             - name: API_ORIGIN
-              value: "{{ .Values.apiOrigin | default (printf "https://%s" .Values.ingress.api.host) }}"
+              value: {{ . | quote }}
+          {{- end }}
           resources:
             {{- toYaml .Values.web.resources | nindent 12 }}
           readinessProbe:

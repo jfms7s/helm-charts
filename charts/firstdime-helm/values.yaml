@@ -567,7 +567,9 @@ ingress:
   #       - budget.example.com
   #       - budget-api.example.com
 
-# Origin values derived from ingress hosts (can be overridden)
+# Origin values derived from ingress hosts (can be overridden). Set or derived,
+# each must be scheme://host with no path, or the render fails. With
+# ingress.enabled=false both must be set.
 # API origin sent to the web frontend (derived from ingress.api.host by default)
 apiOrigin: ""
 # Web origin sent to the API for CORS/session cookies (derived from ingress.web.host by default)

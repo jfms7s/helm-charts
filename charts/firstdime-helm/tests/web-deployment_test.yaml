@@ -56,6 +56,28 @@ tests:
       - failedTemplate:
           errorPattern: "apiOrigin must be a valid origin"
 
+  - it: rejects an ingress.api.host that does not make an origin
+    set:
+      ingress.api.host: a.b/path
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.api.host must be a valid origin"
+
+  - it: refuses ingress off without explicit origins
+    set:
+      ingress.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "set webOrigin and apiOrigin when ingress.enabled=false.*missing: webOrigin, apiOrigin"
+
+  - it: refuses ingress off with only apiOrigin set
+    set:
+      ingress.enabled: false
+      apiOrigin: https://a.example
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.enabled=false.*missing: webOrigin\\)"
+
   - it: mounts emptyDir volumes for tmp and nginx-cache
     asserts:
       - contains:

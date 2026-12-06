@@ -58,9 +58,9 @@ spec:
               {{- include "firstdime-helm.credentialEnv" .Values.appEncryptionKey | nindent 14 }}
             - name: NATS_URL
               value: "nats://{{ include "firstdime-helm.fullname" . }}-nats:4222"
-            {{- if or .Values.webOrigin (and .Values.ingress.web .Values.ingress.web.host) }}
+            {{- with include "firstdime-helm.webOrigin" . }}
             - name: WEB_ORIGIN
-              value: "{{ .Values.webOrigin | default (printf "https://%s" .Values.ingress.web.host) }}"
+              value: {{ . | quote }}
             {{- end }}
             - name: ATTACHMENTS_DIR
               value: "/data/attachments"
