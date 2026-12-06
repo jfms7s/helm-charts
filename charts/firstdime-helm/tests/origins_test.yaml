@@ -1,0 +1,91 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+# WEB_ORIGIN (api, worker) and API_ORIGIN (web) come from one helper each
+# (firstdime-helm.webOrigin / firstdime-helm.apiOrigin): the override, else
+# https://<ingress host>, validated either way.
+suite: origins
+templates:
+  - templates/api-deployment.yaml
+  - templates/worker-deployment.yaml
+  - templates/web-deployment.yaml
+values:
+  - ../ci/test-values.yaml
+tests:
+  - it: gives the api and the worker the same derived WEB_ORIGIN
+    set:
+      ingress.web.host: app.example.org
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEB_ORIGIN
+            value: "https://app.example.org"
+        template: templates/api-deployment.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEB_ORIGIN
+            value: "https://app.example.org"
+        template: templates/worker-deployment.yaml
+
+  - it: gives the api and the worker the same webOrigin override
+    set:
+      webOrigin: https://override.example.org
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEB_ORIGIN
+            value: "https://override.example.org"
+        template: templates/api-deployment.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEB_ORIGIN
+            value: "https://override.example.org"
+        template: templates/worker-deployment.yaml
+
+  - it: renders both overrides when ingress is off
+    set:
+      ingress.enabled: false
+      webOrigin: https://w.example
+      apiOrigin: https://a.example
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEB_ORIGIN
+            value: "https://w.example"
+        template: templates/api-deployment.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEB_ORIGIN
+            value: "https://w.example"
+        template: templates/worker-deployment.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: API_ORIGIN
+            value: "https://a.example"
+        template: templates/web-deployment.yaml
+
+  - it: leaves the env vars out when ingress is on but no host or override is set
+    set:
+      ingress.web.host: ""
+      ingress.api.host: ""
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: WEB_ORIGIN
+        template: templates/api-deployment.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          any: true
+          content:
+            name: WEB_ORIGIN
+        template: templates/worker-deployment.yaml
+      - notExists:
+          path: spec.template.spec.containers[0].env
+        template: templates/web-deployment.yaml

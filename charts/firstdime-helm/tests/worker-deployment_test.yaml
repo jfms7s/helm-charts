@@ -263,6 +263,21 @@ tests:
             name: WEB_ORIGIN
             value: "https://budget.example.com"
 
+  - it: rejects an ingress.web.host that does not make an origin
+    set:
+      ingress.web.host: a.b/path
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.web.host must be a valid origin"
+
+  - it: refuses ingress off with only apiOrigin set
+    set:
+      ingress.enabled: false
+      apiOrigin: https://a.example
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.enabled=false.*missing: webOrigin\\)"
+
   - it: includes SMTP_URL and SMTP_FROM when configured
     set:
       smtp:
