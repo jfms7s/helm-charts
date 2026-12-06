@@ -110,7 +110,7 @@ not stop direct requests. No CORS headers are sent unless
 
 Part of the chart's interface (unit tests pin them). With release `ticket-live-event-scanner` in namespace `ticket-scanner`:
 
-| Object | Name | Example (DNS for Services) |
+| Object | Name | Example name (helm-argo-cd release; the Service is reachable at `<name>.ticket-scanner.svc`) |
 |---|---|---|
 | Service (web-ui-api, port 80 named `http`) | `<release>-ticket-scanner-web-ui-api` | `ticket-live-event-scanner-ticket-scanner-web-ui-api.ticket-scanner.svc` |
 | Deployment (web-ui-api) | `<release>-ticket-scanner-web-ui-api` | `ticket-live-event-scanner-ticket-scanner-web-ui-api` |
