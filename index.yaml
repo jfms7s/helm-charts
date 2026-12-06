@@ -829,6 +829,25 @@ entries:
   firstdime-helm:
   - apiVersion: v2
     appVersion: 0.18.0
+    created: "2026-12-06T16:09:23.527880919Z"
+    description: A Helm chart for deploying First Dime (Number One Dime) on Kubernetes
+    digest: 3004fac500e4c2e855ea3a3060a1aac3dc51ce1800ddb9a0c90e8b8e4f2decdb
+    keywords:
+    - firstdime
+    - personal-finance
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: firstdime-helm
+    sources:
+    - https://github.com/jfms7s/firstdime
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/firstdime-helm-0.15.1/firstdime-helm-0.15.1.tgz
+    version: 0.15.1
+  - apiVersion: v2
+    appVersion: 0.18.0
     created: "2026-12-06T16:03:09.40596475Z"
     description: A Helm chart for deploying First Dime (Number One Dime) on Kubernetes
     digest: 144afd4a2bdae249429a40479970c96284a28bcb6c1e66e8917c71e61d272e4e
@@ -2151,4 +2170,4 @@ entries:
     urls:
     - https://github.com/jfms7s/helm-charts/releases/download/volley-helm-0.1.0/volley-helm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-06T16:03:09.406251179Z"
+generated: "2026-12-06T16:09:23.528018888Z"
