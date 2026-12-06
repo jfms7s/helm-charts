@@ -1,7 +1,5 @@
 {{- if .Values.sqld.enabled }}
-{{- if not .Values.sqld.persistence.volume -}}
-  {{- fail "firstdime-helm: sqld.persistence.volume must be persistent storage (the database lives there)" -}}
-{{- end }}
+{{- include "firstdime-helm.requirePersistentVolume" (dict "volume" .Values.sqld.persistence.volume "message" "sqld.persistence.volume must be persistent storage (the database lives there)") }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -74,6 +74,20 @@ tests:
       - failedTemplate:
           errorPattern: "attachments.volume must be a volume shared by the api and the worker"
 
+  - it: fails on an emptyDir attachments volume
+    set:
+      attachments.volume: {emptyDir: {}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "attachments.volume must be a volume shared by the api and the worker .*\\(emptyDir is not persistent\\)"
+
+  - it: fails on a hostPath attachments volume
+    set:
+      attachments.volume: {hostPath: {path: /srv/attachments}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "attachments.volume must be a volume shared by the api and the worker .*\\(hostPath is not shared between nodes\\)"
+
   - it: fails when an SMTP URL is set without smtp.from
     set:
       smtp.url.value: smtp://user:pass@mail.example:587

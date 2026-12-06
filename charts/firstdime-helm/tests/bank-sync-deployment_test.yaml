@@ -260,6 +260,33 @@ tests:
       - failedTemplate:
           errorPattern: "bankSync.fdToken must be set"
 
+  - it: fails on a null credential
+    values:
+      - ../ci/bank-sync-values.yaml
+    set:
+      bankSync.ebAppId: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "bankSync.ebAppId must be set"
+
+  - it: fails on a whitespace credential
+    values:
+      - ../ci/bank-sync-values.yaml
+    set:
+      bankSync.adminPasswordHash: {value: " ", valueFrom: null}
+    asserts:
+      - failedTemplate:
+          errorPattern: "bankSync.adminPasswordHash must be set"
+
+  - it: fails on a null session secret before its length check
+    values:
+      - ../ci/bank-sync-values.yaml
+    set:
+      bankSync.sessionSecret: null
+    asserts:
+      - failedTemplate:
+          errorPattern: "bankSync.sessionSecret must be set"
+
   - it: emits the FD token from a literal value, and no BM token
     values:
       - ../ci/bank-sync-values.yaml

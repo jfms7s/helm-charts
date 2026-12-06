@@ -493,7 +493,7 @@ appEncryptionKey:
   valueFrom: {}
 
 # Attachments storage volume. REQUIRED: must be a shared volume (RWX/NFS) accessible to both api and worker pods.
-# Using emptyDir (the default) breaks the shared-storage contract and causes data loss when pods restart.
+# emptyDir (wiped with the pod) and hostPath (not shared between nodes) fail the render.
 # Example NFS volume:
 #   volume:
 #     nfs:
