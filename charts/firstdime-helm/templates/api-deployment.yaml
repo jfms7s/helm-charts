@@ -15,7 +15,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "firstdime-helm.labels" (dict "context" $ "name" "api" "component" "api") | nindent 8 }}
+        {{- include "firstdime-helm.podLabels" (dict "context" $ "name" "api" "component" "api") | nindent 8 }}
     spec:
       {{- if .Values.imagePullSecrets }}
       imagePullSecrets:
