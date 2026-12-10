@@ -1,0 +1,153 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+# What the api and the worker share (env, the attachments volumes, pull secrets, resources):
+# every assert runs against both Deployments. failedTemplate asserts stay in each Deployment's own
+# suite: a multi-template render reports only the first template that fails.
+suite: api and worker deployments
+templates:
+  - templates/api-deployment.yaml
+  - templates/worker-deployment.yaml
+values:
+  - ../ci/test-values.yaml
+tests:
+  - it: reads DATABASE_URL from the postgres.existingSecret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: firstdime-postgres
+                key: DATABASE_URL
+
+  - it: reads DATABASE_URL from the Secret when the in-chart Postgres is disabled
+    set:
+      postgres.enabled: false
+      postgres.existingSecret: external-db
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: external-db
+                key: DATABASE_URL
+
+  - it: sets none of the libSQL variables the app refuses
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TURSO_SYNC_URL
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TURSO_AUTH_TOKEN
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LOCAL_DB_PATH
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_PRIMARY_DIRECT
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_EMBEDDED_REPLICA
+          any: true
+
+  - it: sets NODE_ENV to production
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NODE_ENV
+            value: "production"
+
+  - it: sets NATS_URL with release name
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NATS_URL
+            value: "nats://RELEASE-NAME-firstdime-nats:4222"
+
+  - it: sets ATTACHMENTS_DIR
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ATTACHMENTS_DIR
+            value: "/data/attachments"
+
+  - it: sets WEB_ORIGIN from ingress.web.host
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: WEB_ORIGIN
+            value: "https://budget.example.com"
+
+  - it: mounts attachments volume at /data/attachments
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: attachments
+            mountPath: /data/attachments
+
+  - it: mounts tmp emptyDir at /tmp
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: tmp
+            mountPath: /tmp
+
+  - it: includes imagePullSecrets when configured
+    set:
+      imagePullSecrets:
+        - name: my-registry-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.imagePullSecrets
+          content:
+            name: my-registry-secret
+
+  - it: reads APP_ENCRYPTION_KEY from valueFrom when set
+    set:
+      appEncryptionKey.valueFrom.secretKeyRef.name: firstdime-secrets
+      appEncryptionKey.valueFrom.secretKeyRef.key: app-encryption-key
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: APP_ENCRYPTION_KEY
+            valueFrom:
+              secretKeyRef:
+                name: firstdime-secrets
+                key: app-encryption-key
+
+  - it: respects custom resource limits
+    set:
+      api:
+        resources: &resources
+          requests:
+            memory: 200Mi
+          limits:
+            memory: 512Mi
+      worker:
+        resources: *resources
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 200Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 512Mi
