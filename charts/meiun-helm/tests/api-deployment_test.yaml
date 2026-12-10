@@ -59,21 +59,6 @@ tests:
           path: spec.template.spec.containers[0].env
           content: {name: DATABASE_URL, value: "postgres://meiun@game-meiun-postgres:5432/meiun"}
 
-  - it: gives the API the VAPID public key only, never the private key or the subject
-    set:
-      vapid:
-        subject: mailto:god@example.test
-        publicKey: {value: public-key}
-        privateKey: {valueFrom: {secretKeyRef: {name: meiun-secrets, key: VAPID_PRIVATE_KEY}}}
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content: {name: VAPID_PUBLIC_KEY, value: public-key}
-      - notExists:
-          path: spec.template.spec.containers[0].env[?(@.name == "VAPID_PRIVATE_KEY")]
-      - notExists:
-          path: spec.template.spec.containers[0].env[?(@.name == "VAPID_SUBJECT")]
-
   - it: turns OIDC on with the issuer, the provider id and the client from secrets
     set:
       oidc:
@@ -151,15 +136,6 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "database.url must be set when postgres.enabled is false"
-
-  - it: renders an unquoted million-token budget as an integer, not 2e+06
-    values:
-      - ../ci/test-values.yaml
-      - ../ci/tokens-per-day-values.yaml
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content: {name: MEIUN_TOKENS_PER_DAY, value: "2000000"}
 
   - it: keeps a quoted token budget as written
     set:

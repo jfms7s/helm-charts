@@ -12,10 +12,6 @@ tests:
   - it: dumps the database to the backup volume with the postgres image
     asserts:
       - equal: {path: metadata.name, value: eng-metrics-lab-backup}
-      - equal: {path: spec.concurrencyPolicy, value: Forbid}
-      - equal: {path: spec.successfulJobsHistoryLimit, value: 3}
-      - equal: {path: spec.failedJobsHistoryLimit, value: 1}
-      - equal: {path: spec.jobTemplate.spec.ttlSecondsAfterFinished, value: 86400}
       - equal: {path: "spec.jobTemplate.spec.template.spec.containers[0].image", value: "docker.io/library/postgres:18-bookworm"}
       - equal: {path: "spec.jobTemplate.spec.template.spec.containers[0].command", value: [sh, "-c"]}
       - matchRegex: {path: "spec.jobTemplate.spec.template.spec.containers[0].args[0]", pattern: "pg_dump -Fc -h eng-metrics-lab-postgres -U postgres quality"}
@@ -47,19 +43,6 @@ tests:
       backup.keepDays: 7
     asserts:
       - matchRegex: {path: "spec.jobTemplate.spec.template.spec.containers[0].args[0]", pattern: "-mtime \\+7 "}
-
-  - it: replaces a pod the cluster took away (preemption, eviction, drain) instead of failing the Job
-    asserts:
-      - equal: {path: spec.jobTemplate.spec.backoffLimit, value: 0}
-      - equal: {path: spec.jobTemplate.spec.template.spec.restartPolicy, value: Never}
-      - equal: {path: spec.jobTemplate.spec.activeDeadlineSeconds, value: 3600}
-      - equal:
-          path: spec.jobTemplate.spec.podFailurePolicy
-          value:
-            rules:
-              - action: Ignore
-                onPodConditions:
-                  - type: DisruptionTarget
 
   - it: takes a custom deadline
     set:

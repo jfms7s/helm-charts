@@ -146,34 +146,6 @@ tests:
             name: redis-data
             mountPath: /data
 
-  # Credential guard (<chart>.validate): this template refuses to render alone
-  # with a placeholder credential, and renders with valueFrom only.
-  - it: redis-deployment.yaml refuses to render with a placeholder credential
-    set:
-      server.jwtSecret.value: "CHANGE_ME"
-    asserts:
-      - failedTemplate:
-          errorPattern: "server.jwtSecret must be set"
-  - it: redis-deployment.yaml renders with every credential given as valueFrom only
-    set:
-      server.jwtSecret.value: ""
-      server.jwtSecret.valueFrom.secretKeyRef.name: s
-      server.jwtSecret.valueFrom.secretKeyRef.key: jwtsecret
-      server.sessionSecret.value: ""
-      server.sessionSecret.valueFrom.secretKeyRef.name: s
-      server.sessionSecret.valueFrom.secretKeyRef.key: sessionsecret
-      server.aiEncryptionKey.value: ""
-      server.aiEncryptionKey.valueFrom.secretKeyRef.name: s
-      server.aiEncryptionKey.valueFrom.secretKeyRef.key: aiencryptionkey
-      postgres.password.value: ""
-      postgres.password.valueFrom.secretKeyRef.name: s
-      postgres.password.valueFrom.secretKeyRef.key: password
-      redis.password.value: ""
-      redis.password.valueFrom.secretKeyRef.name: s
-      redis.password.valueFrom.secretKeyRef.key: password
-    asserts:
-      - notFailedTemplate: {}
-
   - it: keeps the redis password off every command line
     asserts:
       - notMatchRegex:
@@ -214,3 +186,13 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.periodSeconds
           value: 10
+
+  # Credential guard (<chart>.validate): this template refuses to render alone
+  # with a placeholder credential. That it renders with valueFrom only is
+  # asserted for every workload in credentials_test.yaml.
+  - it: redis-deployment.yaml refuses to render with a placeholder credential
+    set:
+      server.jwtSecret.value: "CHANGE_ME"
+    asserts:
+      - failedTemplate:
+          errorPattern: "server.jwtSecret must be set"

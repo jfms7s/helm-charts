@@ -1,0 +1,32 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: cronjobs
+# Behaviour the backup, collector and hotspots CronJobs share. Every assert
+# runs against each template.
+templates:
+  - templates/backup-cronjob.yaml
+  - templates/collector-cronjob.yaml
+  - templates/hotspots-cronjob.yaml
+release:
+  name: eng-metrics-lab
+set:
+  hotspots.repos: [firstdime, replica-sync]
+tests:
+  - it: never runs concurrently and keeps a short job history
+    asserts:
+      - equal: {path: spec.concurrencyPolicy, value: Forbid}
+      - equal: {path: spec.successfulJobsHistoryLimit, value: 3}
+      - equal: {path: spec.failedJobsHistoryLimit, value: 1}
+      - equal: {path: spec.jobTemplate.spec.ttlSecondsAfterFinished, value: 86400}
+
+  - it: replaces a pod the cluster took away (preemption, eviction, drain) instead of failing the Job
+    asserts:
+      - equal: {path: spec.jobTemplate.spec.backoffLimit, value: 0}
+      - equal: {path: spec.jobTemplate.spec.template.spec.restartPolicy, value: Never}
+      - equal: {path: spec.jobTemplate.spec.activeDeadlineSeconds, value: 3600}
+      - equal:
+          path: spec.jobTemplate.spec.podFailurePolicy
+          value:
+            rules:
+              - action: Ignore
+                onPodConditions:
+                  - type: DisruptionTarget

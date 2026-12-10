@@ -1,0 +1,44 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: github-cronjobs
+# Behaviour the collector and hotspots CronJobs share (both run
+# quality-collector against GitHub). Every assert runs against each template.
+templates:
+  - templates/collector-cronjob.yaml
+  - templates/hotspots-cronjob.yaml
+release:
+  name: eng-metrics-lab
+set:
+  hotspots.repos: [firstdime, replica-sync]
+tests:
+  - it: runs quality-collector for the configured GitHub owner
+    asserts:
+      - equal: {path: "spec.jobTemplate.spec.template.spec.containers[0].command", value: [quality-collector]}
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: {name: QUALITY_GITHUB_OWNER, value: jfms7s}
+
+  - it: builds the collector URL after the password it references
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env[1].name
+          value: QUALITY_COLLECTOR_PASSWORD
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env[2]
+          value:
+            name: QUALITY_COLLECTOR_URL
+            value: postgresql://quality_collector:$(QUALITY_COLLECTOR_PASSWORD)@eng-metrics-lab-postgres:5432/quality
+
+  - it: tolerates an absent GITHUB_TOKEN so the run exits 2 instead of failing to start
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env[?(@.name=="GITHUB_TOKEN")].valueFrom.secretKeyRef
+          value: {name: eng-metrics-lab-secrets, key: GITHUB_TOKEN, optional: true}
+
+  - it: runs as uid 1000 on a read-only root with HOME in /tmp
+    asserts:
+      - equal: {path: "spec.jobTemplate.spec.template.spec.containers[0].securityContext.runAsUser", value: 1000}
+      - equal: {path: "spec.jobTemplate.spec.template.spec.containers[0].securityContext.runAsNonRoot", value: true}
+      - equal: {path: "spec.jobTemplate.spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true}
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: {name: HOME, value: /tmp}

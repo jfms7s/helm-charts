@@ -1,0 +1,46 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: api and worker deployments
+# Behaviour the API and the worker share (both read the minds' and VAPID
+# settings). An assert without `template:` runs against both.
+templates:
+  - templates/api-deployment.yaml
+  - templates/worker-deployment.yaml
+values:
+  - ../ci/test-values.yaml
+release:
+  name: meiun
+tests:
+  - it: renders an unquoted million-token budget as an integer, not 2e+06
+    values:
+      - ../ci/test-values.yaml
+      - ../ci/tokens-per-day-values.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: MEIUN_TOKENS_PER_DAY, value: "2000000"}
+
+  - it: gives the API the VAPID public key only and the worker the private key and subject (the worker sends the pushes)
+    set:
+      vapid:
+        subject: mailto:god@example.test
+        publicKey: {value: public-key}
+        privateKey: {valueFrom: {secretKeyRef: {name: meiun-secrets, key: VAPID_PRIVATE_KEY}}}
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: VAPID_PUBLIC_KEY, value: public-key}
+        template: templates/api-deployment.yaml
+      - notExists:
+          path: spec.template.spec.containers[0].env[?(@.name == "VAPID_PRIVATE_KEY")]
+        template: templates/api-deployment.yaml
+      - notExists:
+          path: spec.template.spec.containers[0].env[?(@.name == "VAPID_SUBJECT")]
+        template: templates/api-deployment.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: VAPID_PRIVATE_KEY, valueFrom: {secretKeyRef: {name: meiun-secrets, key: VAPID_PRIVATE_KEY}}}
+        template: templates/worker-deployment.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: VAPID_SUBJECT, value: "mailto:god@example.test"}
+        template: templates/worker-deployment.yaml
