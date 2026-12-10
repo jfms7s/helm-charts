@@ -90,6 +90,36 @@ tests:
               path: /metrics
               interval: 30s
 
+  - it: renders only the worker's PodMonitor with only worker.metrics.enabled on
+    capabilities:
+      apiVersions:
+        - monitoring.coreos.com/v1/PodMonitor
+    set:
+      worker.metrics.enabled: true
+      monitoring.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: templates/worker-podmonitor.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/nats-exporter-podmonitor.yaml
+
+  - it: renders only the nats-exporter's PodMonitor with only nats.exporter.enabled on
+    capabilities:
+      apiVersions:
+        - monitoring.coreos.com/v1/PodMonitor
+    set:
+      nats.exporter.enabled: true
+      monitoring.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/worker-podmonitor.yaml
+      - hasDocuments:
+          count: 1
+        template: templates/nats-exporter-podmonitor.yaml
+
   - it: adds monitoring.labels and monitoring.interval, keeping the chart's own labels
     capabilities:
       apiVersions:

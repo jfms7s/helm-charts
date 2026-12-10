@@ -134,20 +134,34 @@ tests:
                 name: firstdime-secrets
                 key: app-encryption-key
 
-  - it: respects custom resource limits
+  - it: takes each container's resources from its own values
     set:
       api:
-        resources: &resources
+        resources:
           requests:
             memory: 200Mi
           limits:
             memory: 512Mi
       worker:
-        resources: *resources
+        resources:
+          requests:
+            memory: 300Mi
+          limits:
+            memory: 768Mi
     asserts:
       - equal:
           path: spec.template.spec.containers[0].resources.requests.memory
           value: 200Mi
+        template: templates/api-deployment.yaml
       - equal:
           path: spec.template.spec.containers[0].resources.limits.memory
           value: 512Mi
+        template: templates/api-deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 300Mi
+        template: templates/worker-deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 768Mi
+        template: templates/worker-deployment.yaml
