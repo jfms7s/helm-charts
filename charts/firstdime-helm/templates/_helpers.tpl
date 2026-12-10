@@ -309,3 +309,123 @@ libSQL URL the copy Job reads from: copyJob.sourceUrl, else this chart's own sql
 {{- printf "http://%s-sqld:8080" (include "firstdime-helm.fullname" .) -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+A pod spec's imagePullSecrets, nodeSelector, tolerations and affinity, each only
+when set; nothing at all otherwise. Each line comes with its own leading newline
+and indentation, so include it with {{- and no nindent:
+  {{- include "firstdime-helm.imagePullSecrets" (dict "context" $ "indent" 6) }}
+  {{- include "firstdime-helm.podPlacement" (dict "values" .Values.postgres "indent" 6) }}
+podPlacement takes the component's values (e.g. .Values.postgres).
+*/}}
+{{- define "firstdime-helm.imagePullSecrets" -}}
+{{- with .context.Values.imagePullSecrets }}
+{{ "imagePullSecrets:" | indent $.indent }}
+{{- toYaml . | nindent (int (add $.indent 2)) }}
+{{- end }}
+{{- end -}}
+
+{{- define "firstdime-helm.podPlacement" -}}
+{{- range $key := list "nodeSelector" "tolerations" "affinity" }}
+{{- with index $.values $key }}
+{{ printf "%s:" $key | indent $.indent }}
+{{- toYaml . | nindent (int (add $.indent 2)) }}
+{{- end }}
+{{- end }}
+{{- end -}}
+
+{{/*
+Every container's securityContext: no privilege escalation, a read-only root
+filesystem and no capabilities. Include it with nindent at the container's indentation.
+*/}}
+{{- define "firstdime-helm.containerSecurityContext" -}}
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+{{- end -}}
+
+{{/*
+The volumeMounts of the api and worker containers (attachments, /tmp), and the
+matching pod volumes: attachments.volume when set, else an emptyDir.
+Include each with nindent at the container's (mounts) or pod spec's (volumes) indentation.
+*/}}
+{{- define "firstdime-helm.attachmentsVolumeMounts" -}}
+volumeMounts:
+  - name: attachments
+    mountPath: /data/attachments
+  - name: tmp
+    mountPath: /tmp
+{{- end -}}
+
+{{- define "firstdime-helm.attachmentsVolumes" -}}
+volumes:
+  - name: attachments
+    {{- if .Values.attachments.volume }}
+    {{- toYaml .Values.attachments.volume | nindent 4 }}
+    {{- else }}
+    emptyDir: {}
+    {{- end }}
+  - name: tmp
+    emptyDir: {}
+{{- end -}}
+
+{{/*
+Env vars the api and the worker both read: the encryption key, the event bus,
+the web origin (when set) and the attachments directory. Pass the root context;
+include it with nindent at the env list's indentation.
+*/}}
+{{- define "firstdime-helm.appEnv" -}}
+- name: APP_ENCRYPTION_KEY
+  {{- include "firstdime-helm.credentialEnv" .Values.appEncryptionKey | nindent 2 }}
+- name: NATS_URL
+  value: "nats://{{ include "firstdime-helm.fullname" . }}-nats:4222"
+{{- with include "firstdime-helm.webOrigin" . }}
+- name: WEB_ORIGIN
+  value: {{ . | quote }}
+{{- end }}
+- name: ATTACHMENTS_DIR
+  value: "/data/attachments"
+{{- end -}}
+
+{{/*
+An Ingress sending every path of one host to a component's Service (<fullname>-<name>, port 80),
+with ingress.className and ingress.annotations.
+Pass (dict "context" $ "name" "api" "component" "api" "host" <host> "tls" <tls list>), plus
+"comment" for a line rendered above the rule.
+*/}}
+{{- define "firstdime-helm.ingress" -}}
+{{- $ctx := .context -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "firstdime-helm.fullname" $ctx }}-{{ .name }}
+  labels:
+    {{- include "firstdime-helm.labels" (dict "context" $ctx "name" .name "component" .component) | nindent 4 }}
+  {{- with $ctx.Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ $ctx.Values.ingress.className }}
+  {{- with .tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- with .comment }}
+    # {{ . }}
+    {{- end }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "firstdime-helm.fullname" $ctx }}-{{ .name }}
+                port:
+                  number: 80
+{{- end -}}

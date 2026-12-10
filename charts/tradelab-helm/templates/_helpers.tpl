@@ -141,3 +141,38 @@ Include it only when alpaca.existingSecret is set.
       key: APCA_API_SECRET_KEY
 {{- end }}
 {{- end -}}
+
+{{/*
+The worker or live container: the same image and env, told apart by its args and
+its values (worker.* or live.*). Pass (dict "context" $ "name" "worker|live").
+*/}}
+{{- define "tradelab-helm.marketContainer" -}}
+{{- if not (has .name (list "worker" "live")) -}}
+{{- fail (printf "tradelab-helm.marketContainer: name must be worker or live (got %q)" .name) -}}
+{{- end -}}
+{{- $ctx := .context -}}
+{{- $values := index $ctx.Values .name -}}
+- name: {{ .name }}
+  image: {{ printf "%s:%s" $ctx.Values.image.repository $ctx.Values.image.tag }}
+  imagePullPolicy: {{ $ctx.Values.image.pullPolicy }}
+  args: [{{ .name }}]
+  env:
+    - name: TRADELAB_DATA_DIR
+      value: /data
+    - name: TRADELAB_ALPACA_REQUESTS_PER_MINUTE
+      value: {{ $values.requestsPerMinute | quote }}
+    {{- if $ctx.Values.ollama.url }}
+    {{- include "tradelab-helm.ollamaEnv" $ctx | nindent 4 }}
+    {{- end }}
+    {{- if $ctx.Values.alpaca.existingSecret }}
+    {{- include "tradelab-helm.alpacaEnv" $ctx | nindent 4 }}
+    {{- end }}
+  volumeMounts:
+    {{- include "tradelab-helm.dataMount" $ctx | nindent 4 }}
+    - name: tmp
+      mountPath: /tmp
+  resources:
+    {{- toYaml $values.resources | nindent 4 }}
+  securityContext:
+    {{- toYaml $ctx.Values.securityContext | nindent 4 }}
+{{- end -}}

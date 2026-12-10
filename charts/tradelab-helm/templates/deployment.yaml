@@ -107,54 +107,10 @@ spec:
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
         {{- if .Values.worker.enabled }}
-        - name: worker
-          image: {{ $image }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
-          args: [worker]
-          env:
-            - name: TRADELAB_DATA_DIR
-              value: /data
-            - name: TRADELAB_ALPACA_REQUESTS_PER_MINUTE
-              value: {{ .Values.worker.requestsPerMinute | quote }}
-            {{- if .Values.ollama.url }}
-            {{- include "tradelab-helm.ollamaEnv" . | nindent 12 }}
-            {{- end }}
-            {{- if .Values.alpaca.existingSecret }}
-            {{- include "tradelab-helm.alpacaEnv" . | nindent 12 }}
-            {{- end }}
-          volumeMounts:
-            {{- include "tradelab-helm.dataMount" . | nindent 12 }}
-            - name: tmp
-              mountPath: /tmp
-          resources:
-            {{- toYaml .Values.worker.resources | nindent 12 }}
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
+        {{- include "tradelab-helm.marketContainer" (dict "context" $ "name" "worker") | nindent 8 }}
         {{- end }}
         {{- if .Values.live.enabled }}
-        - name: live
-          image: {{ $image }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
-          args: [live]
-          env:
-            - name: TRADELAB_DATA_DIR
-              value: /data
-            - name: TRADELAB_ALPACA_REQUESTS_PER_MINUTE
-              value: {{ .Values.live.requestsPerMinute | quote }}
-            {{- if .Values.ollama.url }}
-            {{- include "tradelab-helm.ollamaEnv" . | nindent 12 }}
-            {{- end }}
-            {{- if .Values.alpaca.existingSecret }}
-            {{- include "tradelab-helm.alpacaEnv" . | nindent 12 }}
-            {{- end }}
-          volumeMounts:
-            {{- include "tradelab-helm.dataMount" . | nindent 12 }}
-            - name: tmp
-              mountPath: /tmp
-          resources:
-            {{- toYaml .Values.live.resources | nindent 12 }}
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
+        {{- include "tradelab-helm.marketContainer" (dict "context" $ "name" "live") | nindent 8 }}
         {{- end }}
       volumes:
         {{- include "tradelab-helm.dataVolume" . | nindent 8 }}

@@ -31,12 +31,7 @@ spec:
         - name: nats
           image: {{ .Values.nats.image.repository }}:{{ .Values.nats.image.tag }}
           imagePullPolicy: {{ .Values.nats.image.pullPolicy }}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
+          {{- include "firstdime-helm.containerSecurityContext" . | nindent 10 }}
           args:
             - -js
             - -sd

@@ -34,12 +34,7 @@ spec:
         - name: sqld
           image: {{ .Values.sqld.image.repository }}:{{ .Values.sqld.image.tag }}
           imagePullPolicy: {{ .Values.sqld.image.pullPolicy }}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
+          {{- include "firstdime-helm.containerSecurityContext" . | nindent 10 }}
           command:
             - /bin/sqld
           args:
