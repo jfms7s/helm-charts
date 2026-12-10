@@ -1,3 +1,4 @@
 {{- if and .Values.ingress.enabled .Values.bankSync.enabled }}
+{{- /* The admin page only: never route the metrics port (9464) here. */}}
 {{ include "firstdime-helm.ingress" (dict "context" $ "name" "bank-sync" "component" "bank-sync" "host" .Values.bankSync.host "tls" (.Values.bankSync.tls | default .Values.ingress.tls) "comment" "The admin page only (Service port 80). Never add the metrics port (9464).") }}
 {{- end }}

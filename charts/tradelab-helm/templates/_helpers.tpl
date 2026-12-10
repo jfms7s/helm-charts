@@ -147,6 +147,9 @@ The worker or live container: the same image and env, told apart by its args and
 its values (worker.* or live.*). Pass (dict "context" $ "name" "worker|live").
 */}}
 {{- define "tradelab-helm.marketContainer" -}}
+{{- if not (has .name (list "worker" "live")) -}}
+{{- fail (printf "tradelab-helm.marketContainer: name must be worker or live (got %q)" .name) -}}
+{{- end -}}
 {{- $ctx := .context -}}
 {{- $values := index $ctx.Values .name -}}
 - name: {{ .name }}
