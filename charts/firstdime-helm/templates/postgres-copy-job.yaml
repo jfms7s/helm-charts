@@ -44,38 +44,19 @@ spec:
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
-      {{- if .Values.imagePullSecrets }}
-      imagePullSecrets:
-        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
-      {{- end }}
+      {{- include "firstdime-helm.imagePullSecrets" (dict "context" $ "indent" 6) }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
-      {{- with .Values.copyJob.nodeSelector }}
-      nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.copyJob.tolerations }}
-      tolerations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.copyJob.affinity }}
-      affinity:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "firstdime-helm.podPlacement" (dict "values" .Values.copyJob "indent" 6) }}
       initContainers:
         - name: wait-for-postgres
           image: {{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}
           imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
+          {{- include "firstdime-helm.containerSecurityContext" . | nindent 10 }}
           command: [sh, -c]
           # Bounded: past the deadline the init container fails, and so does the Job (backoffLimit 0),
           # before the copy starts.
@@ -101,12 +82,7 @@ spec:
         - name: wait-for-source
           image: {{ .Values.copyJob.image.repository }}:{{ .Values.copyJob.image.tag }}
           imagePullPolicy: {{ .Values.copyJob.image.pullPolicy }}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
+          {{- include "firstdime-helm.containerSecurityContext" . | nindent 10 }}
           command:
             - node
             - -e
@@ -158,12 +134,7 @@ spec:
         - name: copy
           image: {{ .Values.copyJob.image.repository }}:{{ .Values.copyJob.image.tag }}
           imagePullPolicy: {{ .Values.copyJob.image.pullPolicy }}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
+          {{- include "firstdime-helm.containerSecurityContext" . | nindent 10 }}
           command:
             {{- toYaml .Values.copyJob.command | nindent 12 }}
           args:

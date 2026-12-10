@@ -6,23 +6,10 @@ metadata:
   labels:
     {{- include "eng-metrics-lab-helm.labels" (dict "context" $ "name" "hotspots" "component" "hotspots") | nindent 4 }}
 spec:
-  schedule: {{ .Values.hotspots.schedule | quote }}
-  concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 1
+  {{- include "eng-metrics-lab-helm.cronJobPolicy" .Values.hotspots | nindent 2 }}
   jobTemplate:
     spec:
-      # Finished Jobs are deleted after a day: kube-prometheus-stack's
-      # KubeJobFailed fires for each failed Job until it is gone.
-      ttlSecondsAfterFinished: 86400
-      # A failure should show, not retry against GitHub.
-      backoffLimit: 0
-      # Bounds a Job whose pods keep being replaced (podFailurePolicy below).
-      {{- with .Values.hotspots.activeDeadlineSeconds }}
-      activeDeadlineSeconds: {{ . }}
-      {{- end }}
-      # A preempted, evicted or drained pod is replaced, not counted.
-      {{- include "eng-metrics-lab-helm.ignoreDisruptions" . | nindent 6 }}
+      {{- include "eng-metrics-lab-helm.jobPolicy" (dict "context" $ "values" .Values.hotspots "backoffComment" "A failure should show, not retry against GitHub.") | nindent 6 }}
       template:
         metadata:
           labels:
@@ -39,12 +26,7 @@ spec:
               securityContext:
                 {{- include "eng-metrics-lab-helm.collectorSecurityContext" . | nindent 16 }}
               env:
-                - name: HOME
-                  value: /tmp
-                # QUALITY_COLLECTOR_PASSWORD must stay above QUALITY_COLLECTOR_URL: $(VAR) only expands earlier entries.
-                {{- include "eng-metrics-lab-helm.secretEnv" (dict "context" $ "name" "QUALITY_COLLECTOR_PASSWORD") | nindent 16 }}
-                - name: QUALITY_COLLECTOR_URL
-                  value: postgresql://quality_collector:$(QUALITY_COLLECTOR_PASSWORD)@{{ include "eng-metrics-lab-helm.postgresHost" . }}:5432/{{ .Values.postgres.database }}
+                {{- include "eng-metrics-lab-helm.collectorDatabaseEnv" . | nindent 16 }}
                 # Clones private repos: the token needs Contents: read on them. Optional so a missing key exits 2.
                 {{- include "eng-metrics-lab-helm.secretEnv" (dict "context" $ "name" "GITHUB_TOKEN" "optional" true) | nindent 16 }}
                 - name: QUALITY_GITHUB_OWNER

@@ -41,28 +41,12 @@ spec:
         fsGroup: 999
         seccompProfile:
           type: RuntimeDefault
-      {{- with .Values.postgres.nodeSelector }}
-      nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.postgres.tolerations }}
-      tolerations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.postgres.affinity }}
-      affinity:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "firstdime-helm.podPlacement" (dict "values" .Values.postgres "indent" 6) }}
       containers:
         - name: postgres
           image: {{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}
           imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
+          {{- include "firstdime-helm.containerSecurityContext" . | nindent 10 }}
           # The image entrypoint prepends `postgres` when the first argument starts with `-`.
           args:
             - -c

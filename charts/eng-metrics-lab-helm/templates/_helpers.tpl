@@ -141,3 +141,49 @@ podFailurePolicy:
       onPodConditions:
         - type: DisruptionTarget
 {{- end -}}
+
+{{/*
+The schedule and history settings the three CronJobs share (indent 2 under the
+CronJob's spec). Pass the CronJob's values (e.g. .Values.collector).
+*/}}
+{{- define "eng-metrics-lab-helm.cronJobPolicy" -}}
+schedule: {{ .schedule | quote }}
+concurrencyPolicy: Forbid
+successfulJobsHistoryLimit: 3
+failedJobsHistoryLimit: 1
+{{- end -}}
+
+{{/*
+The Job settings the three CronJobs share (indent 6 under jobTemplate.spec): no
+retries, a deadline when activeDeadlineSeconds is set, cleanup after a day and
+eng-metrics-lab-helm.ignoreDisruptions.
+Pass (dict "context" $ "values" .Values.collector), plus "backoffComment" for a line above backoffLimit.
+*/}}
+{{- define "eng-metrics-lab-helm.jobPolicy" -}}
+# Finished Jobs are deleted after a day: kube-prometheus-stack's
+# KubeJobFailed fires for each failed Job until it is gone.
+ttlSecondsAfterFinished: 86400
+{{- with .backoffComment }}
+# {{ . }}
+{{- end }}
+backoffLimit: 0
+# Bounds a Job whose pods keep being replaced (podFailurePolicy below).
+{{- with .values.activeDeadlineSeconds }}
+activeDeadlineSeconds: {{ . }}
+{{- end }}
+# A preempted, evicted or drained pod is replaced, not counted.
+{{ include "eng-metrics-lab-helm.ignoreDisruptions" .context }}
+{{- end -}}
+
+{{/*
+The collector and hotspots containers' first env vars: HOME and the
+quality_collector connection URL (with its password from the Secret).
+*/}}
+{{- define "eng-metrics-lab-helm.collectorDatabaseEnv" -}}
+- name: HOME
+  value: /tmp
+# QUALITY_COLLECTOR_PASSWORD must stay above QUALITY_COLLECTOR_URL: $(VAR) only expands earlier entries.
+{{ include "eng-metrics-lab-helm.secretEnv" (dict "context" . "name" "QUALITY_COLLECTOR_PASSWORD") }}
+- name: QUALITY_COLLECTOR_URL
+  value: postgresql://quality_collector:$(QUALITY_COLLECTOR_PASSWORD)@{{ include "eng-metrics-lab-helm.postgresHost" . }}:5432/{{ .Values.postgres.database }}
+{{- end -}}

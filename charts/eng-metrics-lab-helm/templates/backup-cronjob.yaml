@@ -5,22 +5,10 @@ metadata:
   labels:
     {{- include "eng-metrics-lab-helm.labels" (dict "context" $ "name" "backup" "component" "backup") | nindent 4 }}
 spec:
-  schedule: {{ .Values.backup.schedule | quote }}
-  concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 1
+  {{- include "eng-metrics-lab-helm.cronJobPolicy" .Values.backup | nindent 2 }}
   jobTemplate:
     spec:
-      # Finished Jobs are deleted after a day: kube-prometheus-stack's
-      # KubeJobFailed fires for each failed Job until it is gone.
-      ttlSecondsAfterFinished: 86400
-      backoffLimit: 0
-      # Bounds a Job whose pods keep being replaced (podFailurePolicy below).
-      {{- with .Values.backup.activeDeadlineSeconds }}
-      activeDeadlineSeconds: {{ . }}
-      {{- end }}
-      # A preempted, evicted or drained pod is replaced, not counted.
-      {{- include "eng-metrics-lab-helm.ignoreDisruptions" . | nindent 6 }}
+      {{- include "eng-metrics-lab-helm.jobPolicy" (dict "context" $ "values" .Values.backup) | nindent 6 }}
       template:
         metadata:
           labels:

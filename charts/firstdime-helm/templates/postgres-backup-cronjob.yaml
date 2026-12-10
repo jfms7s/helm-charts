@@ -46,12 +46,7 @@ spec:
               # The server's own image: pg_dump must not be older than the server.
               image: {{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}
               imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - ALL
+              {{- include "firstdime-helm.containerSecurityContext" . | nindent 14 }}
               command: [sh, -c]
               # A dump is renamed into place only after pg_restore can read it, and older dumps are pruned
               # only after a good one. $(...) is shell: Kubernetes leaves an undeclared $(...) alone.
