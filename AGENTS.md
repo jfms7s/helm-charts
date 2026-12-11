@@ -199,3 +199,7 @@ Agents never run this; they re-run the workflow and wait, or stop and report. Re
 ## Review before merge
 
 Run the `platform-reviewer` agent on infrastructure changes (Helm charts, Terraform, Ansible, Argo CD manifests) before merging. Its findings are input to weigh: each names where the rule comes from and can be rejected.
+
+## Quality gate
+
+The PR quality gate fails if duplication, dead code, complexity, cognitive complexity, CRAP or coverage get worse than `.quality-baseline.json`. It also fails if one improved and the baseline wasn't lowered. The fix is to copy the JSON between the `----- BEGIN .quality-baseline.json -----` and `----- END .quality-baseline.json -----` markers in the CI log into `.quality-baseline.json` in the same PR. This repo reports duplication only, so the baseline has no CRAP keys.
