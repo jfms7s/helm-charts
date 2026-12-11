@@ -32,6 +32,8 @@ spec:
                   value: {{ .Values.collector.githubOwner | quote }}
                 - name: QUALITY_GITHUB_REPOS
                   value: {{ join "," .Values.collector.githubRepos | quote }}
+                - name: QUALITY_MUTATION_REPOS
+                  value: {{ join "," .Values.collector.mutationRepos | quote }}
                 - name: QUALITY_LOOKBACK_DAYS
                   value: {{ .Values.collector.lookbackDays | int | quote }}
               resources:

@@ -6,7 +6,7 @@ Deploys eng-metrics-lab, a code-quality reporting stack built on `ghcr.io/jfms7s
 |---|---|---|
 | `<release>-postgres` | Deployment + Service + PVC | Postgres 18, one replica, Recreate; the PVC is kept on uninstall and prune |
 | `<release>-migrate` | Job (Argo CD `PostSync` hook) | `quality-collector migrate`: schema and least-privilege roles; `backoffLimit: 6` waits out Postgres startup |
-| `<release>-collector` | CronJob | `quality-collector collect`: GitHub artifacts into Postgres; no concurrency, no retries except after a disruption |
+| `<release>-collector` | CronJob | `quality-collector collect`: GitHub artifacts into Postgres, plus the `mutation-report` artifacts of `collector.mutationRepos` (image ≥0.6.0); no concurrency, no retries except after a disruption |
 | `<release>-hotspots` | CronJob | `quality-collector hotspots` (image ≥0.4.0): weekly churn × complexity per file into the `hotspots` table; one blob-less clone at a time in a size-limited `/tmp`; rendered only when `hotspots.repos` is set |
 | `<release>-backup` | CronJob + PVC | `pg_dump -Fc` to `/backups` on an NFS-backed PVC, written to `.tmp` and renamed only on success (umask 077); dumps older than `backup.keepDays` are pruned even when the dump fails, which still fails the job |
 
@@ -33,7 +33,7 @@ Names carry no chart prefix (unit tests pin them). Consumers hard-code the Postg
 | Key | Default | Description |
 |---|---|---|
 | `image.repository` | `ghcr.io/jfms7s/quality-report` | quality-collector image (private) |
-| `image.tag` | `0.4.0` | image tag (the hotspots CronJob needs ≥0.4.0) |
+| `image.tag` | `0.6.0` | image tag (the hotspots CronJob needs ≥0.4.0, `collector.mutationRepos` ≥0.6.0) |
 | `image.pullPolicy` | `IfNotPresent` | |
 | `imagePullSecrets` | `[]` | pull secrets for the migrate and collector pods |
 | `existingSecret` | `eng-metrics-lab-secrets` | Secret holding the keys above |
@@ -54,6 +54,7 @@ Names carry no chart prefix (unit tests pin them). Consumers hard-code the Postg
 | `collector.activeDeadlineSeconds` | `3600` | hard cap on each collector Job, retries after a disruption included; empty for none |
 | `collector.githubOwner` | `jfms7s` | `QUALITY_GITHUB_OWNER` |
 | `collector.githubRepos` | `[replica-sync]` | joined with commas into `QUALITY_GITHUB_REPOS` |
+| `collector.mutationRepos` | `[]` | GitHub repos whose `mutation-report` artifacts are scored (quality-report ≥0.6.0), joined with commas into `QUALITY_MUTATION_REPOS`; empty skips that part |
 | `collector.lookbackDays` | `3` | `QUALITY_LOOKBACK_DAYS` |
 | `collector.resources` | `{}` | also applied to the migrate Job |
 | `hotspots.repos` | `[]` | repos under `collector.githubOwner` to measure, joined into `QUALITY_HOTSPOT_REPOS`; empty renders no CronJob |

@@ -25,6 +25,20 @@ tests:
           path: spec.jobTemplate.spec.template.spec.containers[0].env
           content: {name: QUALITY_GITHUB_REPOS, value: "replica-sync,firstdime"}
 
+  - it: passes no mutation repos by default
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: {name: QUALITY_MUTATION_REPOS, value: ""}
+
+  - it: joins the mutation repos with commas
+    set:
+      collector.mutationRepos: [kafka-web, padel-score]
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: {name: QUALITY_MUTATION_REPOS, value: "kafka-web,padel-score"}
+
   - it: passes the image pull secrets
     set:
       imagePullSecrets: [{name: eng-metrics-lab-ghcr-secrets}]

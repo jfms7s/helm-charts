@@ -65,7 +65,7 @@ Application-specific chart for deploying [meiun](https://github.com/jfms7s/meiun
 Application-specific chart for deploying eng-metrics-lab, a code-quality reporting stack (`ghcr.io/jfms7s/quality-report`). Includes:
 - Postgres (single replica, Recreate; PVC kept on uninstall; superuser password from an existing Secret)
 - Argo CD PostSync migrate Job (schema and least-privilege roles)
-- Nightly collector CronJob (GitHub artifacts into Postgres; `GITHUB_TOKEN` optional in the Secret)
+- Nightly collector CronJob (GitHub artifacts into Postgres, plus the `mutation-report` artifacts of `collector.mutationRepos`; `GITHUB_TOKEN` optional in the Secret)
 - Weekly hotspots CronJob (churn × complexity per file; blob-less clones of `hotspots.repos` in a size-limited `/tmp`; rendered only when the list is set)
 - Nightly backup CronJob (`pg_dump` to an NFS-backed PVC, old dumps pruned after `backup.keepDays`)
 - Security hardening: non-root containers, dropped capabilities, read-only root filesystem on the collector, hotspots, migrate and backup pods
