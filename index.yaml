@@ -641,6 +641,27 @@ entries:
     version: 0.1.0
   eng-metrics-lab-helm:
   - apiVersion: v2
+    appVersion: 0.6.0
+    created: "2026-12-11T21:33:12.851584607Z"
+    description: A Helm chart for the eng-metrics-lab code-quality reporting stack
+      (Postgres, schema migration, nightly GitHub collector, weekly hotspots and backup)
+      on Kubernetes
+    digest: e191e9ae0596e34cd028fdb08959536b2a1424745ded0545d2f6dc0d40619432
+    keywords:
+    - eng-metrics-lab
+    - code-quality
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: eng-metrics-lab-helm
+    sources:
+    - https://github.com/jfms7s/eng-metrics-lab
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/eng-metrics-lab-helm-0.4.0/eng-metrics-lab-helm-0.4.0.tgz
+    version: 0.4.0
+  - apiVersion: v2
     appVersion: 0.4.0
     created: "2026-12-10T10:39:28.541231816Z"
     description: A Helm chart for the eng-metrics-lab code-quality reporting stack
@@ -2291,4 +2312,4 @@ entries:
     urls:
     - https://github.com/jfms7s/helm-charts/releases/download/volley-helm-0.1.0/volley-helm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-10T10:39:29.099791473Z"
+generated: "2026-12-11T21:33:13.586167928Z"
