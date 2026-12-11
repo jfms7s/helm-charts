@@ -7,7 +7,7 @@
 # The quality-collector image (private). Its inherited ENTRYPOINT/CMD are node's, so the chart must set `command: [quality-collector]`.
 image:
   repository: ghcr.io/jfms7s/quality-report
-  tag: "0.4.0"
+  tag: "0.6.0"
   pullPolicy: IfNotPresent
 
 # Docker-registry Secrets that can pull the image, e.g. [{name: eng-metrics-lab-ghcr-secrets}]. The Postgres image is public.
@@ -54,6 +54,9 @@ collector:
   githubOwner: jfms7s
   githubRepos:
     - replica-sync
+  # GitHub repos whose `mutation-report` artifacts are scored (quality-report ≥0.6.0), joined into
+  # QUALITY_MUTATION_REPOS; empty skips that part of the run.
+  mutationRepos: []
   lookbackDays: 3
   resources: {}
 
