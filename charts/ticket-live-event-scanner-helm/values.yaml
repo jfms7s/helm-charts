@@ -54,7 +54,7 @@ smtp:
 
 # The scraper and the weekly digest run inside web-ui-api (app >= v0.11.0):
 # a scrape at start-up and then at the top of every hour, the digest on
-# Sunday at 19:00 Europe/Lisbon. Formerly two CronJobs.
+# Sunday at 19:00 Europe/Lisbon.
 scraper:
   # false sets SCRAPER_ENABLED=false: web-ui-api then only serves the
   # dashboard and delivers notifications, with no scrape and no digest.

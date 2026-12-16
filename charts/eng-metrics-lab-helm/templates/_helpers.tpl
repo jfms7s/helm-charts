@@ -131,8 +131,7 @@ unreachable past the pod's 300 s toleration (the new pod waits until the old one
 has terminated). Still fails the Job: a node rebooted without a drain and back
 within 300 s (graceful node shutdown is off in this cluster), and a kubelet
 eviction for a local-storage limit (no condition set). activeDeadlineSeconds
-bounds the replacements. Needs restartPolicy: Never. 2026-12-01: a Woodpecker step pod (priority 1000)
-preempted the 03:00 collector and the Job failed with BackoffLimitExceeded.
+bounds the replacements. Needs restartPolicy: Never.
 */}}
 {{- define "eng-metrics-lab-helm.ignoreDisruptions" -}}
 podFailurePolicy:

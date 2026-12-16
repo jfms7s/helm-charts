@@ -25,9 +25,8 @@ HELM_UNITTEST_RELEASE          := https://github.com/helm-unittest/helm-unittest
 HELM_UNITTEST_OS               := $(subst darwin,macos,$(OS))
 HELM_UNITTEST_ASSET            := helm-unittest-$(HELM_UNITTEST_OS)-$(ARCH)-$(HELM_UNITTEST_VERSION).tgz
 
-# The cluster's Kubernetes version (ansible-management group_vars/k3s_cluster.yml
-# k3s_version, v1.36.5+k3s1 on 2026-11-02): kubeconform validates against its
-# schemas. -strict rejects unknown fields (a misspelled `selectr:` fails).
+# The cluster's Kubernetes version (k3s_version in ansible-management
+# group_vars/k3s_cluster.yml); kubeconform validates against its schemas.
 K8S_VERSION      := 1.36.5
 KUBECONFORM_FLAGS := -strict -kubernetes-version $(K8S_VERSION) -summary
 
@@ -86,11 +85,8 @@ validate: $(KUBECONFORM) ## kubeconform -strict every chart render (default + ea
 		done || exit 1; \
 	done
 
-# Unpacks the checksum-verified release tarball straight into Helm's plugin
-# directory instead of `helm plugin install`: the git install runs a hook that
-# downloads the binary itself, and the release ships no provenance for the
-# per-platform tarball. Skips (with a note on a version mismatch) when a
-# unittest plugin is already installed, since two would conflict.
+# Unpacks the verified tarball into Helm's plugin dir, not `helm plugin install` (its hook downloads unverified).
+# Skips when a unittest plugin is already installed: two would conflict.
 helm-unittest-plugin: ## Install the pinned helm-unittest plugin (checksum-verified) if none is installed
 	@installed=$$(helm plugin list 2>/dev/null | awk '$$1 == "unittest" { print $$2 }'); \
 	if [ -n "$$installed" ]; then \

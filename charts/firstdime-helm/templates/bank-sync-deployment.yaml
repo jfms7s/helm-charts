@@ -46,7 +46,6 @@ spec:
             - name: BANK_SYNC_PUBLIC_URL
               value: {{ printf "https://%s" .Values.bankSync.host | quote }}
             # This release's api Service (api-service.yaml), in-cluster.
-            # bank-sync v0.18.0+ reads only BANK_SYNC_FD_*; the old BANK_SYNC_BM_* pair went in 0.9.0.
             - name: BANK_SYNC_FD_URL
               value: {{ printf "http://%s-api:80" (include "firstdime-helm.fullname" .) | quote }}
             - name: BANK_SYNC_EB_PRIVATE_KEY_FILE

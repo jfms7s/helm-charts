@@ -13,7 +13,7 @@ server:
   extraEnv: []
 
 # volley is stateless on disk: rooms live in the server's memory, so there is
-# no volume. That also fixes the pod count at one (see templates/deployment.yaml).
+# no volume. That also fixes the pod count at one (see templates/server-deployment.yaml).
 resources: {}
   # requests:
   #   cpu: 50m

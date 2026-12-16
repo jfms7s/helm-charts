@@ -35,11 +35,7 @@ postgres:
   config:
     max_connections: "30"
     shared_buffers: "128MB"
-  # Every container in this chart requests CPU (so the scheduler counts it and it doesn't get the
-  # minimum CPU weight on a busy node) and sets no CPU limit (a limit throttles Node startup and
-  # migrations on the Pis). The requests sit at or above each container's measured p95 (Prometheus,
-  # 7 days to 2026-12-06), except Postgres: its 50m, the deployed value, is just under its p95 of 59m.
-  # Backup, copyJob and Frankfurter had no samples.
+  # Every container requests CPU and sets no CPU limit (a limit throttles Node startup and migrations).
   resources:
     requests:
       cpu: 50m
@@ -112,7 +108,7 @@ copyJob:
   # verify: compare only, write nothing (--verify-only). The two flags are mutually exclusive.
   # Each mode has its own Job name (<fullname>-copy, <fullname>-copy-verify).
   mode: copy
-  # PR 8's image of the copy script (REQUIRED: repository and tag, the render fails while either is empty).
+  # Image of the copy script (REQUIRED: repository and tag, the render fails while either is empty).
   # WORKDIR /app, USER node (uid 1000); the script is at scripts/migrate-sqlite-to-pg/index.mjs.
   image:
     repository: ghcr.io/jfms7s/firstdime-migrate-sqlite-to-pg
@@ -221,7 +217,6 @@ frankfurter:
   # process; the image default is 4. Keeps memory down on small nodes; the API
   # serves one hourly caller.
   workerProcesses: 0
-  # Measured 2026-10-06 (v2.6.1): ~470-500 MB container usage during the initial backfill.
   resources:
     requests:
       cpu: 25m
@@ -295,8 +290,7 @@ bankSync:
     value: ""
     valueFrom: {}
   # First Dime personal access token (BANK_SYNC_FD_TOKEN), scopes exactly
-  # imports:write imports:read accounts:read. Renamed from bmToken in 0.8.0
-  # (setting bmToken fails the render).
+  # imports:write imports:read accounts:read. Setting the old name bmToken fails the render.
   fdToken:
     value: ""
     valueFrom: {}

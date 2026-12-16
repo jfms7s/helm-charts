@@ -112,9 +112,6 @@ The data volume (`name: data`); fails without persistence.volume.
   {{- end }}
 {{- end -}}
 
-{{/*
-The /data mount, with the subPath when set.
-*/}}
 {{- define "tradelab-helm.dataMount" -}}
 - name: data
   mountPath: /data
