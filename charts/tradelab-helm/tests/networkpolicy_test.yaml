@@ -13,7 +13,7 @@ tests:
       - hasDocuments:
           count: 0
 
-  - it: selects the app pod only, not the backup Job
+  - it: selects the app pod by its component label (the backup Job's is backup)
     set:
       networkPolicy.enabled: true
     asserts:
@@ -183,3 +183,13 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "needs cidr and port"
+
+  - it: fails on an Ollama port given as a name
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.egress.ollama:
+        - cidr: 192.168.10.11/32
+          port: ollama
+    asserts:
+      - failedTemplate:
+          errorPattern: "port must be a number"

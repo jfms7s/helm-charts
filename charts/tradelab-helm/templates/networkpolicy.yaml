@@ -50,11 +50,14 @@ spec:
     {{- if not (and .cidr .port) }}
     {{- fail (printf "tradelab-helm: every networkPolicy.egress.ollama entry needs cidr and port, got %v" .) }}
     {{- end }}
+    {{- if not (regexMatch "^[0-9]+$" (toString .port)) }}
+    {{- fail (printf "tradelab-helm: networkPolicy.egress.ollama port must be a number (a name would match no remote host), got %v" .port) }}
+    {{- end }}
     - to:
         - ipBlock:
             cidr: {{ .cidr }}
       ports:
-        - port: {{ .port }}
+        - port: {{ int .port }}
           protocol: TCP
     {{- end }}
     {{- with .Values.networkPolicy.egress.extraRules }}
