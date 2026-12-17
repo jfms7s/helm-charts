@@ -55,6 +55,12 @@ helm install my-release . \
 | `backup.workSizeLimit` | `sizeLimit` of the `/work` emptyDir (one copy of the database) | unset |
 | `backup.resources` | Backup container resources | `{}` |
 | `metrics.serviceMonitor.enabled` / `.interval` / `.labels` | ServiceMonitor for `GET /metrics` on the Service's `http` port | `false` / `30s` / `{}` |
+| `networkPolicy.enabled` | A NetworkPolicy for the app pod (not the backup Job); see [Network policy](#network-policy) | `false` |
+| `networkPolicy.ingress.from` | NetworkPolicyPeer objects allowed on the `http` port; rendering fails while empty | k3s Traefik (`kube-system`) and Prometheus (`monitoring`) |
+| `networkPolicy.egress.dns` | NetworkPolicyPeer objects for DNS (UDP/TCP 53); empty drops the rule | `kube-system` pods with `k8s-app: kube-dns` |
+| `networkPolicy.egress.https` | ipBlock objects (`{cidr, except}`) for TCP 443, Alpaca's hosts; empty drops the rule | `0.0.0.0/0` minus private, CGNAT, link-local and loopback ranges |
+| `networkPolicy.egress.ollama` | `{cidr, port}` per Ollama server; rendering fails while `ollama.url` is set and this is empty | `[]` |
+| `networkPolicy.egress.extraRules` | Further NetworkPolicyEgressRule objects, as given | `[]` |
 | `nodeSelector` / `affinity` / `tolerations` | App pod placement (the backup Job takes `nodeSelector` and `tolerations`, and follows the app pod by affinity). The image is amd64 only: set `kubernetes.io/arch: amd64` on mixed clusters | unset |
 | `securityContext` / `podSecurityContext` | Container/pod settings, for every container and the backup | hardened (uid/gid 65532, read-only root, drop ALL, seccomp RuntimeDefault, fsGroup 65532) |
 | `ingress.enabled` / `ingress.className` / `ingress.annotations` | Ingress for `host` on `/`; rendering fails without `host` | disabled |
@@ -70,10 +76,58 @@ is never lost silently.
 
 ### The Host check
 
-The app answers only to loopback names and `TRADELAB_ALLOWED_HOSTS`. The chart
+The app answers only to the Host names in `TRADELAB_ALLOWED_HOSTS`. The chart
 sets it to `$(POD_IP),<host>`: Kubernetes expands the pod's own IP, which the
 kubelet's probes and Prometheus send as Host, so both pass without any
 exemption in the app.
+
+The chart starts the api with `--allow-remote`, and with that flag the app
+refuses the loopback names (`localhost`, `127.0.0.1`, `[::1]`) as Host, so a
+pod cannot get past the check with `Host: localhost`. It also refuses every
+POST, PUT, PATCH and DELETE that has no non-empty `X-authentik-username`
+header, which the Authentik outpost adds. Reads need no header.
+
+Break-glass, when the Ingress or Authentik is down: `kubectl port-forward`
+still reaches the pod (it does not pass through the NetworkPolicy), but a
+browser on `localhost` gets 400. Use `curl` with the pod IP as Host, and the
+identity header for anything that changes data:
+
+```bash
+POD_IP=$(kubectl -n tradelab get pod -l app.kubernetes.io/component=app -o jsonpath='{.items[0].status.podIP}')
+kubectl -n tradelab port-forward deploy/tradelab-tradelab 8080:8080 &
+curl -H "Host: $POD_IP" http://127.0.0.1:8080/api/health
+curl -X POST -H "Host: $POD_IP" -H 'X-authentik-username: <you>' http://127.0.0.1:8080/api/...
+```
+
+### Network policy
+
+The app has no login. Behind the Ingress, the Authentik outpost signs the user
+in and adds `X-authentik-username`, but any pod in the cluster could send that
+header itself, and reads under `/api` need no identity at all. With
+`networkPolicy.enabled`, a NetworkPolicy makes the app pod reachable only from
+the peers in `networkPolicy.ingress.from` (by default k3s's Traefik and
+Prometheus) on the `http` port, and lets it out only to:
+
+- DNS (`networkPolicy.egress.dns`);
+- TCP 443 to `networkPolicy.egress.https`, for Alpaca (`data.alpaca.markets`
+  and `paper-api.alpaca.markets`). NetworkPolicy matches addresses, not names,
+  and Alpaca publishes no address range, so the default is the public IPv4
+  internet without the private, CGNAT, link-local and loopback ranges: the pod
+  can reach no other pod, Service or LAN host there. To pin it to Alpaca's
+  current addresses, list them as `/32`s, and re-check them if the live driver
+  stops getting prices;
+- each Ollama server in `networkPolicy.egress.ollama`, on its port only. A
+  server saved in the dashboard's Ollama pool needs an entry too, or the LLM
+  agents cannot reach it.
+
+The backup Job is not selected: it uses no network.
+
+NetworkPolicy only works on a CNI that enforces it. k3s does, through its
+embedded kube-router policy controller (unless it was started with
+`--disable-network-policy`); kube-router lets the kubelet's probes in from the
+node without a rule. On another CNI, check both before enabling: a policy that
+is not enforced looks like protection and is not, and one that is too tight
+cuts off the dashboard or the scrape.
 
 ### Probes
 

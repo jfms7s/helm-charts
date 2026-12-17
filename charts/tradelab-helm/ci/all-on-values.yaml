@@ -50,3 +50,9 @@ ingress:
   className: traefik
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
+networkPolicy:
+  enabled: true
+  egress:
+    ollama:
+      - cidr: 192.168.10.11/32
+        port: 11434
