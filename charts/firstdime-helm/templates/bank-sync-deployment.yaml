@@ -22,6 +22,7 @@ spec:
     metadata:
       labels:
         {{- include "firstdime-helm.podLabels" (dict "context" $ "name" "bank-sync" "component" "bank-sync") | nindent 8 }}
+      {{- with include "firstdime-helm.credentialsChecksum" (dict "ctx" $ "keys" (list "BANK_SYNC_ADMIN_PASSWORD_HASH" "BANK_SYNC_EB_APP_ID" "BANK_SYNC_FD_TOKEN" "BANK_SYNC_SESSION_SECRET")) }}{{ . | nindent 6 }}{{ end }}
     spec:
       {{- include "firstdime-helm.imagePullSecrets" (dict "context" $ "indent" 6) }}
       securityContext:
@@ -67,13 +68,13 @@ spec:
             - name: TZ
               value: {{ .Values.tz | quote }}
             - name: BANK_SYNC_EB_APP_ID
-              {{- include "firstdime-helm.credentialEnv" .Values.bankSync.ebAppId | nindent 14 }}
+              {{- include "firstdime-helm.credentialEnv" (dict "ctx" $ "key" "BANK_SYNC_EB_APP_ID") | nindent 14 }}
             - name: BANK_SYNC_FD_TOKEN
-              {{- include "firstdime-helm.credentialEnv" .Values.bankSync.fdToken | nindent 14 }}
+              {{- include "firstdime-helm.credentialEnv" (dict "ctx" $ "key" "BANK_SYNC_FD_TOKEN") | nindent 14 }}
             - name: BANK_SYNC_ADMIN_PASSWORD_HASH
-              {{- include "firstdime-helm.credentialEnv" .Values.bankSync.adminPasswordHash | nindent 14 }}
+              {{- include "firstdime-helm.credentialEnv" (dict "ctx" $ "key" "BANK_SYNC_ADMIN_PASSWORD_HASH") | nindent 14 }}
             - name: BANK_SYNC_SESSION_SECRET
-              {{- include "firstdime-helm.credentialEnv" .Values.bankSync.sessionSecret | nindent 14 }}
+              {{- include "firstdime-helm.credentialEnv" (dict "ctx" $ "key" "BANK_SYNC_SESSION_SECRET") | nindent 14 }}
             {{- with .Values.bankSync.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

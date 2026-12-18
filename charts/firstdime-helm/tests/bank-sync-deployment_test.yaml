@@ -323,7 +323,7 @@ tests:
       - failedTemplate:
           errorPattern: "bankSync.sessionSecret must be set"
 
-  - it: emits the FD token from a literal value, and no BM token
+  - it: reads a literal FD token from the credentials Secret, and emits no BM token
     values:
       - ../ci/bank-sync-values.yaml
     set:
@@ -331,10 +331,15 @@ tests:
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
-          content: {name: BANK_SYNC_FD_TOKEN, value: literal-pat}
+          content:
+            name: BANK_SYNC_FD_TOKEN
+            valueFrom: {secretKeyRef: {name: RELEASE-NAME-firstdime-credentials, key: BANK_SYNC_FD_TOKEN}}
+      - notExists:
+          path: spec.template.spec.containers[0].env[?(@.value == "literal-pat")]
       - notContains:
           path: spec.template.spec.containers[0].env
-          content: {name: BANK_SYNC_BM_TOKEN, value: literal-pat}
+          content: {name: BANK_SYNC_BM_TOKEN}
+          any: true
 
   - it: fails when the renamed bankSync.bmToken is still set
     values:
