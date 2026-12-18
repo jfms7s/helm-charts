@@ -31,7 +31,7 @@ the app creates the household and its admin account.
 | `imagePullSecrets` | Pull secrets for the (private) image, e.g. `[{name: ghcr-pull}]` | `[]` |
 | `server.secureCookies` | Mark the session cookie `Secure` (set `true` when served over HTTPS) | `false` |
 | `server.logLevel` | Log filter (`LOG_LEVEL`, RUST_LOG syntax) | `info,sqlx=warn` |
-| `server.databaseUrl` | Postgres URL, a standard Kubernetes EnvVarSource; empty uses SQLite in `/data` (see note below) | `value: ""` |
+| `server.databaseUrl` | Postgres URL as `{value, valueFrom}`; a `value` goes into the chart Secret `<release>-tompero-credentials`; empty uses SQLite in `/data` (see note below) | `value: ""` |
 | `server.extraEnv` | Extra env vars for the server container: `{name, value}` or `{name, valueFrom}` (an EnvVarSource, e.g. `TOMPERO_SECRET_KEY` from a Secret) | `[]` |
 | `server.persistence.volume` | Volume source (excl. `name`) for `/data` (SQLite database and images) | `{}` (emptyDir) |
 | `server.persistence.claim` | `{storageClassName, size}`: when the class is set, render a PVC `<release>-tompero-server-data` (RWO, kept on uninstall/prune); point `server.persistence.volume` at it via `persistentVolumeClaim.claimName` | unset |
@@ -46,7 +46,15 @@ set `server.databaseUrl`, a standard Kubernetes `EnvVarSource`. Argo CD does
 not support Helm's `lookup` function, so the chart never generates or stores
 credentials itself: either set `server.databaseUrl.value` from a secrets file
 kept out of version control, or point `server.databaseUrl.valueFrom` at a
-Secret you manage (`valueFrom` wins when both are set):
+Secret you manage (`valueFrom` wins when both are set).
+
+A `value` is stored in a chart-owned Secret, `<release>-tompero-credentials`
+(key `DATABASE_URL`), and the container reads it through a `secretKeyRef`, so
+it never appears in the Deployment spec. The server pod carries a
+`checksum/credentials` annotation (a SHA-256 of the Secret data) so it rolls
+when the value changes. The hash is unsalted: like any hash of a secret it can
+be brute-forced offline, so use `valueFrom` or a high-entropy value. With
+`valueFrom`, no Secret is rendered and the pod template is unchanged:
 
 ```yaml
 server:

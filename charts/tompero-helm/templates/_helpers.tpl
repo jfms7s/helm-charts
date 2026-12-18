@@ -38,18 +38,54 @@ app.kubernetes.io/instance: {{ .context.Release.Name }}
 {{- end -}}
 
 {{/*
-Render an env var's value/valueFrom body from a {value, valueFrom} map, e.g.
-{{- include "tompero-helm.credentialEnv" .Values.server.databaseUrl | nindent N }}
-valueFrom (a standard corev1 EnvVarSource body, e.g. secretKeyRef) takes
-precedence over value when both are set. value defaults to "CHANGE_ME",
-since Argo CD does not support Helm's `lookup` function, so -- unlike a
-plain `helm install` -- these can't be safely auto-generated and persisted
-across syncs; callers must pin one explicitly.
+Name of the chart-owned Secret that holds the credential given as value.
+*/}}
+{{- define "tompero-helm.credentialsSecretName" -}}
+{{- printf "%s-tompero-credentials" .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{/*
+Secret data: DATABASE_URL, base64-encoded, when it is given as value (no
+valueFrom). Renders nothing otherwise. Pass the root context.
+*/}}
+{{- define "tompero-helm.credentialsSecretData" -}}
+{{- $db := .Values.server.databaseUrl | default dict -}}
+{{- if and $db.value (not $db.valueFrom) }}
+DATABASE_URL: {{ toString $db.value | b64enc | quote }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Pod-template annotation that rolls the server when DATABASE_URL, given as
+value, changes (its env var points at the chart Secret, so the pod spec itself
+would not change). Renders nothing when DATABASE_URL is not given as value.
+The hash is unsalted: like any hash of a secret it can be brute-forced
+offline, so give a value credential high entropy (or use valueFrom).
+*/}}
+{{- define "tompero-helm.credentialsChecksum" -}}
+{{- with include "tompero-helm.credentialsSecretData" . -}}
+annotations:
+  checksum/credentials: {{ sha256sum . }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Render the DATABASE_URL env var's valueFrom body, e.g.
+{{- include "tompero-helm.credentialEnv" $ | nindent N }}
+A valueFrom (a standard corev1 EnvVarSource body, e.g. secretKeyRef) is passed
+through; a value is read from the chart Secret, so it never appears in a
+workload spec. Never emits both value and valueFrom on one EnvVar. Credentials
+are never generated: Argo CD has no `lookup`, so a generated value would rotate
+on every sync.
 */}}
 {{- define "tompero-helm.credentialEnv" -}}
-{{- if .valueFrom -}}
-valueFrom: {{- toYaml .valueFrom | nindent 2 }}
+{{- $db := .Values.server.databaseUrl -}}
+{{- if $db.valueFrom -}}
+valueFrom: {{- toYaml $db.valueFrom | nindent 2 }}
 {{- else -}}
-value: {{ .value | default "CHANGE_ME" | quote }}
+valueFrom:
+  secretKeyRef:
+    name: {{ include "tompero-helm.credentialsSecretName" . }}
+    key: DATABASE_URL
 {{- end -}}
 {{- end -}}

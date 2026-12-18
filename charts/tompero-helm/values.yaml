@@ -16,10 +16,14 @@ server:
   # EnvVarSource. Leave both empty to use the built-in SQLite database in the
   # data volume (the default, enough for a household). To use Postgres, set
   # `value` (postgres://user:pass@host:5432/db) or, better, `valueFrom` with a
-  # `secretKeyRef` to a Secret you manage. Argo CD does not support Helm's
-  # `lookup` function, so the chart never generates credentials; keep a plain
-  # `value` in a values-secrets file out of version control. `valueFrom` takes
-  # precedence when both are set.
+  # `secretKeyRef` to a Secret you manage. A `value` is stored in the chart's
+  # own Secret <release>-tompero-credentials and read through a secretKeyRef,
+  # so it never appears in the Deployment spec; the pod rolls when it changes
+  # (checksum/credentials annotation, an unsalted hash: use `valueFrom` or a
+  # high-entropy value). Argo CD does not support Helm's `lookup` function, so
+  # the chart never generates credentials; keep a plain `value` in a
+  # values-secrets file out of version control. `valueFrom` takes precedence
+  # when both are set (and then no chart Secret is rendered).
   databaseUrl:
     value: ""
     valueFrom: {}
