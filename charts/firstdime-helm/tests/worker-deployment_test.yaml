@@ -198,6 +198,39 @@ tests:
             name: SMTP_FROM
             value: "noreply@example.com"
 
+  - it: includes SMTP_URL from a Secret when the URL uses valueFrom
+    set:
+      smtp:
+        url:
+          valueFrom:
+            secretKeyRef:
+              name: smtp
+              key: url
+        from:
+          value: "noreply@example.com"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_URL
+            valueFrom:
+              secretKeyRef:
+                name: smtp
+                key: url
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_FROM
+            value: "noreply@example.com"
+
+  - it: omits SMTP_URL and SMTP_FROM when SMTP is not configured
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SMTP_URL
+          any: true
+
   - it: gives slow first migrations a startupProbe budget before liveness applies
     asserts:
       - isNotNull:

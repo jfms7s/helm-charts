@@ -21,7 +21,19 @@ pre-0.7.0 "<release>-<chart>-<x>" scheme, which doubled the name.
 {{- end -}}
 
 {{/*
-Standard labels for a component. Pass (dict "context" $ "name" "api|web|worker|nats" "component" "api|frontend|worker|message-bus").
+"true" when SMTP is configured (smtp.url has a value or a valueFrom), else
+empty. The one test behind the api's EMAIL_CONFIGURED, the worker's SMTP_URL
+and SMTP_FROM, and the smtp.from guard. Use: if include "firstdime-helm.smtpEnabled" $
+*/}}
+{{- define "firstdime-helm.smtpEnabled" -}}
+{{- if or .Values.smtp.url.value .Values.smtp.url.valueFrom -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+Standard labels for a component. Pass (dict "context" $ "name" <workload> "component" <role>):
+name is the workload (api, web, worker, bank-sync, nats, sqld, postgres, frankfurter, an exporter,
+a Job, or a claim's slug) and component its role (api, frontend, worker, bank-sync, message-bus,
+database, exchange-rates, metrics, backup, migration, storage).
 */}}
 {{- define "firstdime-helm.labels" -}}
 app.kubernetes.io/name: {{ .name }}
@@ -237,7 +249,7 @@ credential, a missing database, an unshared attachments volume or a bad origin.
 {{- end -}}
 {{- $_ := include "firstdime-helm.webOrigin" $ -}}
 {{- $_ = include "firstdime-helm.apiOrigin" $ -}}
-{{- if or ($.Values.smtp.url.value) ($.Values.smtp.url.valueFrom) -}}
+{{- if include "firstdime-helm.smtpEnabled" $ -}}
   {{- if and (or (eq ($.Values.smtp.from.value | default "") "") (eq ($.Values.smtp.from.value | default "") "CHANGE_ME")) (not $.Values.smtp.from.valueFrom) -}}
     {{- fail "firstdime-helm: smtp.from must be set when smtp.url is configured" -}}
   {{- end -}}

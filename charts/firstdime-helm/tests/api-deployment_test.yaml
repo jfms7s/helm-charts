@@ -220,6 +220,23 @@ tests:
             name: EMAIL_CONFIGURED
             value: "true"
 
+  - it: sets EMAIL_CONFIGURED when the SMTP URL comes from a Secret
+    set:
+      smtp:
+        url:
+          valueFrom:
+            secretKeyRef:
+              name: smtp
+              key: url
+        from:
+          value: budget@example.com
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: EMAIL_CONFIGURED
+            value: "true"
+
   - it: does not set EMAIL_CONFIGURED when SMTP is empty
     asserts:
       - notContains:
