@@ -283,7 +283,8 @@ bankSync:
   trustProxy: ""
   logLevel: info
   # Credentials (REQUIRED when enabled). Each is a standard Kubernetes
-  # EnvVarSource like sessionCookieSecret: `value` for a literal, or `valueFrom`
+  # EnvVarSource like sessionCookieSecret: `value` (stored in the chart Secret and read through
+  # secretKeyRef, see the credentials note above sessionCookieSecret), or `valueFrom`
   # (e.g. secretKeyRef); valueFrom wins when both are set.
   # Enable Banking application id (BANK_SYNC_EB_APP_ID).
   ebAppId:
@@ -498,6 +499,12 @@ nats:
     # out of the data dir on block-backed PVCs).
     subPath: ""
 
+# Credentials: every credential (sessionCookieSecret, appEncryptionKey, smtp.url, smtp.from and the
+# four bankSync ones) takes `value` or `valueFrom` (a standard EnvVarSource, e.g. secretKeyRef; it wins
+# when both are set). A `value` is never written into a workload spec: the chart stores it in its own
+# Secret <release>-firstdime-credentials and the env var reads it with secretKeyRef. A pod rolls when
+# a value it reads changes (checksum/credentials annotation). That checksum is an unsalted hash, so
+# give a `value` high entropy, or use `valueFrom` (no Secret key, no checksum).
 # Session cookie secret (required credential)
 sessionCookieSecret:
   value: "CHANGE_ME"

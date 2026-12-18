@@ -16,6 +16,7 @@ spec:
     metadata:
       labels:
         {{- include "firstdime-helm.podLabels" (dict "context" $ "name" "api" "component" "api") | nindent 8 }}
+      {{- with include "firstdime-helm.credentialsChecksum" (dict "ctx" $ "keys" (list "APP_ENCRYPTION_KEY" "SESSION_COOKIE_SECRET")) }}{{ . | nindent 6 }}{{ end }}
     spec:
       {{- include "firstdime-helm.imagePullSecrets" (dict "context" $ "indent" 6) }}
       securityContext:
@@ -45,7 +46,7 @@ spec:
                   name: {{ .Values.postgres.existingSecret | quote }}
                   key: DATABASE_URL
             - name: SESSION_COOKIE_SECRET
-              {{- include "firstdime-helm.credentialEnv" .Values.sessionCookieSecret | nindent 14 }}
+              {{- include "firstdime-helm.credentialEnv" (dict "ctx" $ "key" "SESSION_COOKIE_SECRET") | nindent 14 }}
             {{- include "firstdime-helm.appEnv" . | nindent 12 }}
             - name: REGISTRATION_ENABLED
               value: {{ .Values.registrationEnabled | quote }}

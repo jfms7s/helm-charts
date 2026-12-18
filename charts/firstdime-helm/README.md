@@ -73,6 +73,12 @@ kubectl create secret generic firstdime-secrets \
   -n firstdime
 ```
 
+**Option C: Give a `value` and let the chart store it**
+
+A credential given as `value` (`sessionCookieSecret`, `appEncryptionKey`, `smtp.url`, `smtp.from` and the four `bankSync` credentials) is never written into a workload spec. The chart keeps it in its own Secret, `<release>-firstdime-credentials`, under the env var's name (`SESSION_COOKIE_SECRET`, `APP_ENCRYPTION_KEY`, `SMTP_URL`, ...), and the env var reads it with `secretKeyRef`. A credential of a disabled component (bank-sync, SMTP) is not stored. A credential given as `valueFrom` is passed through as is and adds no key; with no `value` credential at all the chart renders no Secret.
+
+Each pod that reads a `value` credential carries a `checksum/credentials` annotation, so it rolls when one of those values changes. The checksum is an unsalted SHA-256 of the values it reads, which anyone who can read the pod spec could brute-force offline: give a `value` high entropy, or use `valueFrom`.
+
 ### 3. Configure values
 
 Create a `values-firstdime.yaml` file with your environment-specific settings:
@@ -147,8 +153,8 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 |-----------|-------------|---------|
 | `postgres.existingSecret` | Secret with keys `POSTGRES_PASSWORD` (initdb only) and `DATABASE_URL` (read by the api, worker, backup and copy Job). Required, also with `postgres.enabled: false` | `""` |
 | `backup.nfs.{server,path}` | NFS export for the nightly dumps. Required while `backup.enabled` and `postgres.enabled` (else set `backup.enabled: false`) | `""` |
-| `sessionCookieSecret.value` or `valueFrom` | Session cookie encryption secret | `CHANGE_ME` |
-| `appEncryptionKey.value` or `valueFrom` | Encryption key for webhook secrets and 2FA | `CHANGE_ME` |
+| `sessionCookieSecret.value` or `valueFrom` | Session cookie encryption secret. A `value` is stored in the chart Secret `<release>-firstdime-credentials` and read through `secretKeyRef` | `CHANGE_ME` |
+| `appEncryptionKey.value` or `valueFrom` | Encryption key for webhook secrets and 2FA. A `value` is stored in the chart Secret and read through `secretKeyRef` | `CHANGE_ME` |
 | `attachments.volume` | Volume source for attachments, shared by the api and the worker (`nfs:` or a ReadWriteMany `persistentVolumeClaim`; `emptyDir` and `hostPath` fail the render) | unset |
 
 ### Optional Values
@@ -202,8 +208,8 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `ingress.enabled` | Render the api and web Ingresses. With `false`, `webOrigin` and `apiOrigin` must both be set (the render fails otherwise): the hosts are not served, so no origin is derived from them | `true` |
 | `webOrigin` | `WEB_ORIGIN` for the api and the worker (CORS, session cookies). Empty derives `https://<ingress.web.host>`. Set or derived, it must be an origin (`^https?://[^/]+$`: scheme and host, no path) or the render fails naming the key it came from; with neither set the env var is left out | `""` |
 | `apiOrigin` | `API_ORIGIN` for the web frontend. Empty derives `https://<ingress.api.host>`. Validated like `webOrigin`; with neither set the env var is left out | `""` |
-| `smtp.url.value` or `valueFrom` | SMTP server URL (enables email notifications) | `` |
-| `smtp.from.value` or `valueFrom` | From email address | `` |
+| `smtp.url.value` or `valueFrom` | SMTP server URL (enables email notifications). A `value` is stored in the chart Secret | `` |
+| `smtp.from.value` or `valueFrom` | From email address. A `value` is stored in the chart Secret | `` |
 | `imagePullSecrets` | Image pull secrets for private registries | `[]` |
 | `nats.persistence.volume` | Volume source for NATS data. Empty mounts the chart's claim when `nats.persistence.claim` is set, else an `emptyDir` | `emptyDir` |
 | `sqld.persistence.claim` / `nats.persistence.claim` / `frankfurter.persistence.claim` / `bankSync.persistence.claim` | `{name, storageClassName, size}`: when the class is set, render a PVC named `name`, default `<fullname>-<sqld\|nats\|frankfurter\|bank-sync>-data` (RWO, kept on uninstall/prune); leave `persistence.volume` empty to mount it (an explicit `volume` wins). No claim renders for a disabled sqld, Frankfurter or bank-sync. A claim's class can't change in place: to move storage, set a new `name` (the old claim is kept) | unset |
@@ -222,7 +228,7 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `bankSync.image.{repository,tag,pullPolicy}` | bank-sync image (private ghcr, like the other First Dime images) | `ghcr.io/jfms7s/firstdime-bank-sync`, `v0.18.0`, `IfNotPresent` |
 | `bankSync.host` | Admin page host (REQUIRED when enabled; bare hostname). `BANK_SYNC_PUBLIC_URL` is `https://<host>`, and the Enable Banking app's redirect URL must be exactly `https://<host>/callback`. Routed with `ingress.className` and `ingress.annotations` | `""` |
 | `bankSync.tls` | TLS for the bank-sync Ingress; empty uses `ingress.tls` (whose hosts must then include `bankSync.host`) or the cluster's default certificate | `[]` |
-| `bankSync.{ebAppId,fdToken,adminPasswordHash,sessionSecret}` | `value` or `valueFrom` (REQUIRED when enabled): `BANK_SYNC_EB_APP_ID`, `BANK_SYNC_FD_TOKEN` (PAT with exactly `imports:write imports:read accounts:read`), `BANK_SYNC_ADMIN_PASSWORD_HASH` (argon2id, from bank-sync's `hash-password`), `BANK_SYNC_SESSION_SECRET` (32+ characters) | unset |
+| `bankSync.{ebAppId,fdToken,adminPasswordHash,sessionSecret}` | `value` (stored in the chart Secret) or `valueFrom` (REQUIRED when enabled): `BANK_SYNC_EB_APP_ID`, `BANK_SYNC_FD_TOKEN` (PAT with exactly `imports:write imports:read accounts:read`), `BANK_SYNC_ADMIN_PASSWORD_HASH` (argon2id, from bank-sync's `hash-password`), `BANK_SYNC_SESSION_SECRET` (32+ characters) | unset |
 | `bankSync.privateKeySecret.{name,key}` | Secret and key holding the Enable Banking application's PEM private key (name REQUIRED when enabled). Only that key is mounted, read-only, mode 0400, at `/run/secrets/eb/private.key` | `""`, `eb-private-key` |
 | `bankSync.trustProxy` | Proxies whose X-Forwarded-For bank-sync believes (`BANK_SYNC_TRUST_PROXY`), so its login limiter sees client addresses: comma-separated addresses or CIDRs, e.g. `10.42.0.0/16` on k3s. Empty trusts nobody; `true` and hop counts fail the render | `""` |
 | `bankSync.country` / `bankSync.logLevel` | `BANK_SYNC_EB_COUNTRY`, `LOG_LEVEL` | `PT`, `info` |

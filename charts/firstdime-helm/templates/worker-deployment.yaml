@@ -19,6 +19,7 @@ spec:
     metadata:
       labels:
         {{- include "firstdime-helm.podLabels" (dict "context" $ "name" "worker" "component" "worker") | nindent 8 }}
+      {{- with include "firstdime-helm.credentialsChecksum" (dict "ctx" $ "keys" (list "APP_ENCRYPTION_KEY" "SMTP_FROM" "SMTP_URL")) }}{{ . | nindent 6 }}{{ end }}
     spec:
       {{- include "firstdime-helm.imagePullSecrets" (dict "context" $ "indent" 6) }}
       securityContext:
@@ -51,9 +52,9 @@ spec:
               value: {{ .Values.worker.logLevel | quote }}
             {{- if include "firstdime-helm.smtpEnabled" . }}
             - name: SMTP_URL
-              {{- include "firstdime-helm.credentialEnv" .Values.smtp.url | nindent 14 }}
+              {{- include "firstdime-helm.credentialEnv" (dict "ctx" $ "key" "SMTP_URL") | nindent 14 }}
             - name: SMTP_FROM
-              {{- include "firstdime-helm.credentialEnv" .Values.smtp.from | nindent 14 }}
+              {{- include "firstdime-helm.credentialEnv" (dict "ctx" $ "key" "SMTP_FROM") | nindent 14 }}
             {{- end }}
             {{- if .Values.otelEndpoint }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT

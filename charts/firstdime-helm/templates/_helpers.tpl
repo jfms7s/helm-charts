@@ -77,19 +77,108 @@ app.kubernetes.io/instance: {{ .context.Release.Name }}
 {{- end -}}
 
 {{/*
-Render an env var's value/valueFrom body from a {value, valueFrom} map, e.g.
-{{- include "firstdime-helm.credentialEnv" .Values.sessionCookieSecret | nindent N }}
-valueFrom (a standard corev1 EnvVarSource body, e.g. secretKeyRef) takes
-precedence over value when both are set. value defaults to "CHANGE_ME",
-since Argo CD does not support Helm's `lookup` function, so -- unlike a
-plain `helm install` -- these can't be safely auto-generated and persisted
-across syncs; callers must pin one explicitly.
+Every credential the chart's workloads read, as Secret key (the env var name)
+-> its {value, valueFrom} map. Fills the dict passed as .out; pass
+(dict "ctx" $ "out" (dict)). A credential of an optional component is listed
+only while that component renders (bankSync.enabled; smtp via smtpEnabled), so
+a disabled component's defaults never reach the Secret.
+*/}}
+{{- define "firstdime-helm.credentials" -}}
+{{- $v := .ctx.Values -}}
+{{- $_ := set .out "SESSION_COOKIE_SECRET" ($v.sessionCookieSecret | default dict) -}}
+{{- $_ := set .out "APP_ENCRYPTION_KEY" ($v.appEncryptionKey | default dict) -}}
+{{- if $v.bankSync.enabled -}}
+{{- $_ := set .out "BANK_SYNC_EB_APP_ID" ($v.bankSync.ebAppId | default dict) -}}
+{{- $_ := set .out "BANK_SYNC_FD_TOKEN" ($v.bankSync.fdToken | default dict) -}}
+{{- $_ := set .out "BANK_SYNC_ADMIN_PASSWORD_HASH" ($v.bankSync.adminPasswordHash | default dict) -}}
+{{- $_ := set .out "BANK_SYNC_SESSION_SECRET" ($v.bankSync.sessionSecret | default dict) -}}
+{{- end -}}
+{{- if include "firstdime-helm.smtpEnabled" .ctx -}}
+{{- $_ := set .out "SMTP_URL" ($v.smtp.url | default dict) -}}
+{{- $_ := set .out "SMTP_FROM" ($v.smtp.from | default dict) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Name of the chart-owned Secret that holds every credential given as value.
+*/}}
+{{- define "firstdime-helm.credentialsSecretName" -}}
+{{- printf "%s-firstdime-credentials" .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{/*
+One credential value as the string the app receives. YAML numbers arrive as
+float64, so an integral one is printed as an integer instead of in exponent
+form. Missing or empty becomes CHANGE_ME (the required-credential guards
+reject that before it can render).
+*/}}
+{{- define "firstdime-helm.credentialString" -}}
+{{- $v := . | default "CHANGE_ME" -}}
+{{- if and (kindIs "float64" $v) (eq $v (float64 (int64 $v))) -}}
+{{- printf "%d" (int64 $v) -}}
+{{- else -}}
+{{- toString $v -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Secret data: one base64 key per credential given as value (no valueFrom),
+sorted. Pass (dict "ctx" $) for every credential, or add "keys" (a list of
+Secret keys) for just those. Renders nothing when none of them uses value.
+*/}}
+{{- define "firstdime-helm.credentialsSecretData" -}}
+{{- $creds := dict -}}
+{{- include "firstdime-helm.credentials" (dict "ctx" .ctx "out" $creds) -}}
+{{- $only := .keys | default (keys $creds) -}}
+{{- range $key := keys $creds | sortAlpha -}}
+{{- $cred := get $creds $key -}}
+{{- if and (has $key $only) (not $cred.valueFrom) }}
+{{ $key }}: {{ include "firstdime-helm.credentialString" $cred.value | b64enc | quote }}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Pod-template annotation that rolls a workload when one of the credentials it
+reads changes while given as value (its env var points at the chart Secret,
+so the pod spec itself would not change). Pass (dict "ctx" $ "keys" (list
+...)) with the Secret keys the workload reads. Renders nothing when none of
+them uses value. The hash is unsalted: like any hash of a secret it can be
+brute-forced offline, so give value credentials high entropy (or use
+valueFrom).
+*/}}
+{{- define "firstdime-helm.credentialsChecksum" -}}
+{{- with include "firstdime-helm.credentialsSecretData" . -}}
+annotations:
+  checksum/credentials: {{ sha256sum . }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Render an env var's valueFrom body for one credential, by its Secret key, e.g.
+{{- include "firstdime-helm.credentialEnv" (dict "ctx" $ "key" "SESSION_COOKIE_SECRET") | nindent N }}
+A credential's own valueFrom (a standard corev1 EnvVarSource body, e.g.
+secretKeyRef) is passed through; a credential given as value is read from the
+chart Secret, so it never appears in a workload spec. Never emits both value
+and valueFrom on one EnvVar. Fails on a key that is not a credential of a
+rendered component. Credentials are never generated: Argo CD does not support
+Helm's `lookup`, so a generated value would rotate on every sync; callers
+pin one explicitly.
 */}}
 {{- define "firstdime-helm.credentialEnv" -}}
-{{- if .valueFrom -}}
-valueFrom: {{- toYaml .valueFrom | nindent 2 }}
+{{- $creds := dict -}}
+{{- include "firstdime-helm.credentials" (dict "ctx" .ctx "out" $creds) -}}
+{{- if not (hasKey $creds .key) -}}
+{{- fail (printf "firstdime-helm: unknown credential key %s" .key) -}}
+{{- end -}}
+{{- $cred := get $creds .key -}}
+{{- if $cred.valueFrom -}}
+valueFrom: {{- toYaml $cred.valueFrom | nindent 2 }}
 {{- else -}}
-value: {{ .value | default "CHANGE_ME" | quote }}
+valueFrom:
+  secretKeyRef:
+    name: {{ include "firstdime-helm.credentialsSecretName" .ctx }}
+    key: {{ .key }}
 {{- end -}}
 {{- end -}}
 
@@ -391,7 +480,7 @@ include it with nindent at the env list's indentation.
 */}}
 {{- define "firstdime-helm.appEnv" -}}
 - name: APP_ENCRYPTION_KEY
-  {{- include "firstdime-helm.credentialEnv" .Values.appEncryptionKey | nindent 2 }}
+  {{- include "firstdime-helm.credentialEnv" (dict "ctx" . "key" "APP_ENCRYPTION_KEY") | nindent 2 }}
 - name: NATS_URL
   value: "nats://{{ include "firstdime-helm.fullname" . }}-nats:4222"
 {{- with include "firstdime-helm.webOrigin" . }}

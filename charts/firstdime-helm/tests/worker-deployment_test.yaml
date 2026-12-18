@@ -191,12 +191,18 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: SMTP_URL
-            value: "smtp://user:pass@smtp.example.com:587"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-firstdime-credentials
+                key: SMTP_URL
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: SMTP_FROM
-            value: "noreply@example.com"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-firstdime-credentials
+                key: SMTP_FROM
 
   - it: includes SMTP_URL from a Secret when the URL uses valueFrom
     set:
@@ -221,7 +227,10 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: SMTP_FROM
-            value: "noreply@example.com"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-firstdime-credentials
+                key: SMTP_FROM
 
   - it: omits SMTP_URL and SMTP_FROM when SMTP is not configured
     asserts:
