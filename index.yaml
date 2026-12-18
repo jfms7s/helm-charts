@@ -2230,6 +2230,27 @@ entries:
   tradelab-helm:
   - apiVersion: v2
     appVersion: v0.3.0
+    created: "2026-12-18T00:14:46.774984064Z"
+    description: A Helm chart for tradelab, a platform to test investment agents on
+      simulated and live (fake-money) markets
+    digest: 5195c20bc0959d1801f0014d0219da70690c7e265518b131dcdfa094c23d6f67
+    keywords:
+    - tradelab
+    - trading
+    - backtesting
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: tradelab-helm
+    sources:
+    - https://github.com/jfms7s/tradelab
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/tradelab-helm-0.3.0/tradelab-helm-0.3.0.tgz
+    version: 0.3.0
+  - apiVersion: v2
+    appVersion: v0.3.0
     created: "2026-12-10T10:39:29.099601816Z"
     description: A Helm chart for tradelab, a platform to test investment agents on
       simulated and live (fake-money) markets
@@ -2312,4 +2333,4 @@ entries:
     urls:
     - https://github.com/jfms7s/helm-charts/releases/download/volley-helm-0.1.0/volley-helm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-11T21:33:13.586167928Z"
+generated: "2026-12-18T00:14:46.938262025Z"
