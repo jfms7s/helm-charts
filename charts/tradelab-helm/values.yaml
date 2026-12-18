@@ -100,6 +100,69 @@ metrics:
     interval: 30s
     labels: {}
 
+# A NetworkPolicy for the app pod (api, worker and live; not the backup Job).
+# The app has no login: it trusts the Authentik outpost's X-authentik-username
+# header, which any pod could forge, and reads under /api need no identity at
+# all. This policy is the boundary that makes the pod reachable only through
+# the ingress controller (behind the forward-auth) and by Prometheus. It does
+# nothing on a CNI that does not enforce NetworkPolicy, so test that first.
+networkPolicy:
+  enabled: false
+  ingress:
+    # Who may reach the http port (the dashboard, its API and /metrics):
+    # NetworkPolicyPeer objects. The defaults are k3s's Traefik and the
+    # kube-prometheus-stack Prometheus. Rendering fails while this is empty,
+    # since that would cut off the UI. The kubelet's probes come from the node
+    # and need no rule on k3s (kube-router lets node-local traffic through);
+    # on other CNIs check that before enabling.
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: prometheus
+  egress:
+    # DNS (UDP and TCP 53): NetworkPolicyPeer objects for the cluster DNS.
+    dns:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    # TCP 443 for Alpaca (data.alpaca.markets, paper-api.alpaca.markets):
+    # ipBlock objects ({cidr, except}). NetworkPolicy matches addresses, not
+    # names, and Alpaca publishes no address range (its hosts sit on single
+    # cloud addresses that can change), so the default is the public IPv4
+    # internet minus the private, CGNAT, link-local and loopback ranges: no
+    # pod, Service or LAN host. To pin it to Alpaca's current addresses, list
+    # them as /32s here, and re-check them when the live driver stops getting
+    # prices.
+    https:
+      - cidr: 0.0.0.0/0
+        except:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - 100.64.0.0/10
+          - 169.254.0.0/16
+          - 127.0.0.0/8
+    # The Ollama servers the LLM agents call: {cidr, port} each, e.g.
+    #   - cidr: 192.168.10.11/32
+    #     port: 11434
+    # ollama.url and every server saved in the dashboard's Ollama pool need an
+    # entry; rendering fails while ollama.url is set and this is empty.
+    ollama: []
+    # Further NetworkPolicyEgressRule objects, appended as they are.
+    extraRules: []
+
 # The image is linux/amd64 only: on a cluster with other architectures, set
 # kubernetes.io/arch: amd64 here.
 nodeSelector: {}

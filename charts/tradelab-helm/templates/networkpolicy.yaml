@@ -1,0 +1,66 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- if not .Values.networkPolicy.ingress.from }}
+{{- fail "tradelab-helm: networkPolicy.ingress.from is empty: nothing could reach the dashboard. List the ingress controller (and Prometheus) as NetworkPolicyPeer objects" }}
+{{- end }}
+{{- if and .Values.ollama.url (not .Values.networkPolicy.egress.ollama) }}
+{{- fail (printf "tradelab-helm: ollama.url is %q but networkPolicy.egress.ollama is empty, so the LLM agents could not reach it. Add {cidr, port} for every Ollama server" .Values.ollama.url) }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-tradelab
+  labels:
+    {{- include "tradelab-helm.labels" (dict "context" $ "name" "tradelab" "component" "app") | nindent 4 }}
+spec:
+  # The app pod only: the backup Job uses no network.
+  podSelector:
+    matchLabels:
+      {{- include "tradelab-helm.selectorLabels" (dict "context" $ "name" "tradelab") | nindent 6 }}
+      app.kubernetes.io/component: app
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- toYaml .Values.networkPolicy.ingress.from | nindent 8 }}
+      ports:
+        - port: http
+          protocol: TCP
+  egress:
+    {{- with .Values.networkPolicy.egress.dns }}
+    - to:
+        {{- toYaml . | nindent 8 }}
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    {{- end }}
+    {{- with .Values.networkPolicy.egress.https }}
+    - to:
+        {{- range . }}
+        - ipBlock:
+            {{- toYaml . | nindent 12 }}
+        {{- end }}
+      ports:
+        - port: 443
+          protocol: TCP
+    {{- end }}
+    {{- range .Values.networkPolicy.egress.ollama }}
+    {{- if not (and .cidr .port) }}
+    {{- fail (printf "tradelab-helm: every networkPolicy.egress.ollama entry needs cidr and port, got %v" .) }}
+    {{- end }}
+    {{- if not (regexMatch "^[0-9]+$" (toString .port)) }}
+    {{- fail (printf "tradelab-helm: networkPolicy.egress.ollama port must be a number (a name would match no remote host), got %v" .port) }}
+    {{- end }}
+    - to:
+        - ipBlock:
+            cidr: {{ .cidr }}
+      ports:
+        - port: {{ int .port }}
+          protocol: TCP
+    {{- end }}
+    {{- with .Values.networkPolicy.egress.extraRules }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
