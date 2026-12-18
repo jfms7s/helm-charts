@@ -17,7 +17,13 @@ The Ingress serves one host: `/trpc` and `/api` go to the API, everything else t
 - `betterAuthSecret`: at least 32 characters.
 - With the in-chart Postgres: `postgres.password` and a persistent `postgres.persistence.volume` (the chart can create the claim with `postgres.persistence.claim`). Otherwise `database.url`.
 
-Credentials are `{value, valueFrom}` maps; `valueFrom` (for example a `secretKeyRef`) wins. The chart never generates a secret, and the render fails while a required one is unset or `CHANGE_ME`.
+Credentials are `{value, valueFrom}` maps; `valueFrom` (for example a `secretKeyRef`) wins and is passed to the env var unchanged. The chart never generates a secret, and the render fails while a required one is unset or `CHANGE_ME`.
+
+## Credentials and the chart Secret
+
+A credential given as `value` is stored in a chart-owned Secret, `<release>-meiun-credentials`, and the workloads read it with `secretKeyRef`: it never appears in a pod spec. The Secret holds only the credentials a rendered workload reads (an unset optional one, or the Postgres password when `postgres.enabled` is false, is left out), and it is not rendered at all when every credential uses `valueFrom`. The keys are the env var names (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`, `MEIUN_LOCAL_API_KEY`, `ANTHROPIC_API_KEY`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`); the API, the worker and Postgres share the one `POSTGRES_PASSWORD` key.
+
+A pod that reads a `value` credential carries a `checksum/credentials` annotation (a sha256 of only the values it reads), so it rolls when one of them changes. A pod whose credentials all use `valueFrom` has no annotation. The hash is unsalted, so like any hash of a secret it can be brute-forced offline: give a `value` credential high entropy, or use `valueFrom`.
 
 ## Optional values
 

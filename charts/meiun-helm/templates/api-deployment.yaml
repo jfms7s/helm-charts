@@ -14,6 +14,7 @@ spec:
     metadata:
       labels:
         {{- include "meiun-helm.podLabels" (dict "context" $ "name" "api" "component" "api") | nindent 8 }}
+      {{- with include "meiun-helm.credentialsChecksum" (dict "ctx" $ "keys" (list "ANTHROPIC_API_KEY" "BETTER_AUTH_SECRET" "MEIUN_LOCAL_API_KEY" "OIDC_CLIENT_ID" "OIDC_CLIENT_SECRET" "POSTGRES_PASSWORD" "VAPID_PUBLIC_KEY")) }}{{ . | nindent 6 }}{{ end }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -47,21 +48,21 @@ spec:
             - name: WEB_ORIGIN
               value: {{ printf "https://%s" .Values.host | quote }}
             - name: BETTER_AUTH_SECRET
-              {{- include "meiun-helm.credentialEnv" .Values.betterAuthSecret | nindent 14 }}
+              {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "BETTER_AUTH_SECRET") | nindent 14 }}
             {{- if .Values.oidc.issuer }}
             - name: OIDC_ISSUER
               value: {{ .Values.oidc.issuer | quote }}
             - name: OIDC_PROVIDER_ID
               value: {{ .Values.oidc.providerId | quote }}
             - name: OIDC_CLIENT_ID
-              {{- include "meiun-helm.credentialEnv" .Values.oidc.clientId | nindent 14 }}
+              {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "OIDC_CLIENT_ID") | nindent 14 }}
             - name: OIDC_CLIENT_SECRET
-              {{- include "meiun-helm.credentialEnv" .Values.oidc.clientSecret | nindent 14 }}
+              {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "OIDC_CLIENT_SECRET") | nindent 14 }}
             {{- end }}
             {{- if .Values.vapid.subject }}
             # The public half only: the private key is the worker's alone.
             - name: VAPID_PUBLIC_KEY
-              {{- include "meiun-helm.credentialEnv" .Values.vapid.publicKey | nindent 14 }}
+              {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "VAPID_PUBLIC_KEY") | nindent 14 }}
             {{- end }}
             {{- if .Values.debugSpeeds }}
             - name: MEIUN_DEBUG_SPEEDS

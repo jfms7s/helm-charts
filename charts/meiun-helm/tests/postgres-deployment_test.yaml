@@ -29,7 +29,7 @@ tests:
           content: {name: POSTGRES_USER, value: meiun}
       - contains:
           path: spec.template.spec.containers[0].env
-          content: {name: POSTGRES_PASSWORD, value: test-postgres-password}
+          content: {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: meiun-meiun-credentials, key: POSTGRES_PASSWORD}}}
       - equal:
           path: spec.template.spec.containers[0].securityContext.capabilities.drop
           value: [ALL]

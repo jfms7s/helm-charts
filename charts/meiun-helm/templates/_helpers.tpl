@@ -47,13 +47,104 @@ app.kubernetes.io/instance: {{ .context.Release.Name }}
 {{- end -}}
 
 {{/*
-An env var's value/valueFrom body from a {value, valueFrom} map. valueFrom wins; value defaults to "CHANGE_ME".
+Every credential a rendered workload reads, as Secret key -> its {value, valueFrom} map. Fills the dict passed as .out;
+pass (dict "ctx" $ "out" (dict)). A credential is listed only under the conditions the templates read it, so a
+disabled or unset optional one (whose default is CHANGE_ME or empty) never reaches the Secret. The Secret key is the
+env var name; the in-chart Postgres password is one key, POSTGRES_PASSWORD, read as PGPASSWORD by the API and the worker.
+*/}}
+{{- define "meiun-helm.credentials" -}}
+{{- $v := .ctx.Values -}}
+{{- $_ := set .out "BETTER_AUTH_SECRET" ($v.betterAuthSecret | default dict) -}}
+{{- if $v.postgres.enabled -}}
+{{- $_ := set .out "POSTGRES_PASSWORD" ($v.postgres.password | default dict) -}}
+{{- end -}}
+{{- if include "meiun-helm.isSet" ($v.minds.localApiKey | default dict) -}}
+{{- $_ := set .out "MEIUN_LOCAL_API_KEY" $v.minds.localApiKey -}}
+{{- end -}}
+{{- if include "meiun-helm.isSet" ($v.minds.anthropicApiKey | default dict) -}}
+{{- $_ := set .out "ANTHROPIC_API_KEY" $v.minds.anthropicApiKey -}}
+{{- end -}}
+{{- if $v.oidc.issuer -}}
+{{- $_ := set .out "OIDC_CLIENT_ID" ($v.oidc.clientId | default dict) -}}
+{{- $_ := set .out "OIDC_CLIENT_SECRET" ($v.oidc.clientSecret | default dict) -}}
+{{- end -}}
+{{- if $v.vapid.subject -}}
+{{- $_ := set .out "VAPID_PUBLIC_KEY" ($v.vapid.publicKey | default dict) -}}
+{{- $_ := set .out "VAPID_PRIVATE_KEY" ($v.vapid.privateKey | default dict) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Name of the chart-owned Secret that holds every credential given as value.
+*/}}
+{{- define "meiun-helm.credentialsSecretName" -}}
+{{- printf "%s-meiun-credentials" .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{/*
+One credential value as the string the app receives. YAML numbers arrive as float64, so an integral one is printed as an
+integer instead of in exponent form.
+*/}}
+{{- define "meiun-helm.credentialString" -}}
+{{- $v := . | default "CHANGE_ME" -}}
+{{- if and (kindIs "float64" $v) (eq $v (float64 (int64 $v))) -}}
+{{- printf "%d" (int64 $v) -}}
+{{- else -}}
+{{- toString $v -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Secret data: one base64 key per credential given as value (no valueFrom) and read by a rendered workload, sorted. Pass
+(dict "ctx" $) for every credential, or add "keys" (a list of Secret keys) for just those. Renders nothing when none of
+them uses value.
+*/}}
+{{- define "meiun-helm.credentialsSecretData" -}}
+{{- $creds := dict -}}
+{{- include "meiun-helm.credentials" (dict "ctx" .ctx "out" $creds) -}}
+{{- $only := .keys | default (keys $creds) -}}
+{{- range $key := keys $creds | sortAlpha -}}
+{{- $cred := get $creds $key -}}
+{{- if and (has $key $only) (not $cred.valueFrom) }}
+{{ $key }}: {{ include "meiun-helm.credentialString" $cred.value | b64enc | quote }}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Pod-template annotations that roll a workload when one of the credentials it reads changes while given as value (its env
+var points at the chart Secret, so the pod spec itself would not change). Pass (dict "ctx" $ "keys" (list ...)) with the
+Secret keys the workload reads. Renders nothing when none of them uses value. The hash is unsalted: like any hash of a
+secret it can be brute-forced offline, so give value credentials high entropy (or use valueFrom).
+*/}}
+{{- define "meiun-helm.credentialsChecksum" -}}
+{{- with include "meiun-helm.credentialsSecretData" . -}}
+annotations:
+  checksum/credentials: {{ sha256sum . }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+An env var's valueFrom body for one credential, by its Secret key, e.g.
+{{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "POSTGRES_PASSWORD") | nindent N }}
+A credential's own valueFrom is passed through; a credential given as value is read from the chart Secret, so it never
+appears in a workload spec. Never emits both value and valueFrom on one EnvVar. The key must be one the chart reads
+under the current values.
 */}}
 {{- define "meiun-helm.credentialEnv" -}}
-{{- if .valueFrom -}}
-valueFrom: {{- toYaml .valueFrom | nindent 2 }}
+{{- $creds := dict -}}
+{{- include "meiun-helm.credentials" (dict "ctx" .ctx "out" $creds) -}}
+{{- if not (hasKey $creds .key) -}}
+{{- fail (printf "meiun-helm: unknown credential key %s" .key) -}}
+{{- end -}}
+{{- $cred := get $creds .key -}}
+{{- if $cred.valueFrom -}}
+valueFrom: {{- toYaml $cred.valueFrom | nindent 2 }}
 {{- else -}}
-value: {{ .value | default "CHANGE_ME" | quote }}
+valueFrom:
+  secretKeyRef:
+    name: {{ include "meiun-helm.credentialsSecretName" .ctx }}
+    key: {{ .key }}
 {{- end -}}
 {{- end -}}
 
@@ -73,7 +164,7 @@ integer as 2e+06: whole numbers print as integers, anything else as-is.
 Whether a {value, valueFrom} map is set (a valueFrom, or a value other than "" and CHANGE_ME).
 */}}
 {{- define "meiun-helm.isSet" -}}
-{{- if or .valueFrom (and .value (ne .value "CHANGE_ME")) -}}true{{- end -}}
+{{- if or .valueFrom (and .value (ne (toString .value) "CHANGE_ME")) -}}true{{- end -}}
 {{- end -}}
 
 {{/*
@@ -130,7 +221,7 @@ The env both the API and the worker need: the database and the minds' routes. On
 - name: DATABASE_URL
   value: {{ printf "postgres://%s@%s-postgres:5432/%s" $.Values.postgres.user (include "meiun-helm.fullname" $) $.Values.postgres.db | quote }}
 - name: PGPASSWORD
-  {{- include "meiun-helm.credentialEnv" $.Values.postgres.password | nindent 2 }}
+  {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "POSTGRES_PASSWORD") | nindent 2 }}
 {{- else }}
 - name: DATABASE_URL
   value: {{ $.Values.database.url | quote }}
@@ -145,11 +236,11 @@ The env both the API and the worker need: the database and the minds' routes. On
 {{- end }}
 {{- if include "meiun-helm.isSet" $.Values.minds.localApiKey }}
 - name: MEIUN_LOCAL_API_KEY
-  {{- include "meiun-helm.credentialEnv" $.Values.minds.localApiKey | nindent 2 }}
+  {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "MEIUN_LOCAL_API_KEY") | nindent 2 }}
 {{- end }}
 {{- if include "meiun-helm.isSet" $.Values.minds.anthropicApiKey }}
 - name: ANTHROPIC_API_KEY
-  {{- include "meiun-helm.credentialEnv" $.Values.minds.anthropicApiKey | nindent 2 }}
+  {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "ANTHROPIC_API_KEY") | nindent 2 }}
 {{- end }}
 {{- end -}}
 

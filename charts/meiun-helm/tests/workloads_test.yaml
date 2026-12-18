@@ -28,7 +28,7 @@ tests:
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
-          content: {name: VAPID_PUBLIC_KEY, value: public-key}
+          content: {name: VAPID_PUBLIC_KEY, valueFrom: {secretKeyRef: {name: meiun-meiun-credentials, key: VAPID_PUBLIC_KEY}}}
         template: templates/api-deployment.yaml
       - notExists:
           path: spec.template.spec.containers[0].env[?(@.name == "VAPID_PRIVATE_KEY")]
