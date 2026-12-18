@@ -73,7 +73,7 @@ tests:
       - notExists:
           path: spec.template.spec.imagePullSecrets
 
-  - it: uses a Postgres URL given as a literal
+  - it: reads a Postgres URL given as a literal from the chart Secret
     set:
       server.databaseUrl.value: postgres://tompero:pw@db:5432/tompero
     asserts:
@@ -81,7 +81,10 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: DATABASE_URL
-            value: postgres://tompero:pw@db:5432/tompero
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-tompero-credentials
+                key: DATABASE_URL
 
   - it: prefers a Postgres URL from a Secret over a literal
     set:

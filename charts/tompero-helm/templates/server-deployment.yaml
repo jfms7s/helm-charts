@@ -17,6 +17,7 @@ spec:
     metadata:
       labels:
         {{- include "tompero-helm.podLabels" (dict "context" $ "name" "server" "component" "server") | nindent 8 }}
+      {{- with include "tompero-helm.credentialsChecksum" $ }}{{ . | nindent 6 }}{{ end }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -37,7 +38,7 @@ spec:
               value: {{ .Values.server.logLevel | quote }}
             {{- if or .Values.server.databaseUrl.value .Values.server.databaseUrl.valueFrom }}
             - name: DATABASE_URL
-              {{- include "tompero-helm.credentialEnv" .Values.server.databaseUrl | nindent 14 }}
+              {{- include "tompero-helm.credentialEnv" $ | nindent 14 }}
             {{- end }}
             {{- range .Values.server.extraEnv }}
             - name: {{ .name }}
