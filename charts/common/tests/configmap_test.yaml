@@ -36,7 +36,7 @@ tests:
             helm.sh/chart: common-0.0.0-test
             app.kubernetes.io/instance: RELEASE-NAME
             app.kubernetes.io/managed-by: Helm
-            app.kubernetes.io/version: latest
+            app.kubernetes.io/version: "1.27"
       - equal:
           path: data
           value:

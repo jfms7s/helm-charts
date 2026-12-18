@@ -25,7 +25,7 @@ Since 0.10.0 the chart ships a `values.schema.json`: an unknown key under `deplo
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `nameOverride` | String to partially override common.names.name | `""` |
+| `nameOverride` | The `app.kubernetes.io/name` and `component` labels (selector keys) and the name part of `<fullname>`; set it for a new consumer, see [Labels](#labels) | `""` |
 | `fullnameOverride` | String to fully override common.names.fullname | `""` |
 | `commonAnnotations` | Annotations added to the pod template, merged with `deploy.podAnnotations`; no `annotations:` key renders when every source is empty (common >= 0.11.0; older versions render `annotations: {}`) | `{}` |
 | `configMaps` | Chart-owned ConfigMaps keyed by name suffix, each `{data: {<file>: <string>}}`: renders a ConfigMap `<fullname>-<key>` with the chart labels and a `checksum/config-<key>` pod annotation (sha256 of `data`), so a data change rolls the pod. Keys are DNS labels of at most 56 characters (common >= 0.11.0) | `{}` |
@@ -169,6 +169,14 @@ Consumers wire other apps to these names, so they are part of the chart's interf
 | PersistentVolumeClaim | each `deploy.persistentVolumeClaims[].name`, verbatim | |
 | ConfigMap | `<fullname>-<key>` per `configMaps` key | `my-app-config` |
 | ServiceMonitor | `<fullname>` | `my-app` |
+
+## Labels
+
+Every object carries `app.kubernetes.io/name`, `app.kubernetes.io/instance`, `app.kubernetes.io/managed-by` and, on object metadata only, `helm.sh/chart` and `app.kubernetes.io/version`. The Deployment, its pod template and its selector also carry `app.kubernetes.io/component`.
+
+- `app.kubernetes.io/version` is `deploy.image.tag` (else `"latest"`), made a valid label value: other characters than letters, digits, `.`, `_` and `-` become `_` (so `1.2.3@sha256:…` reads `1.2.3_sha256_…`), cut to 63 characters. It is kept off the pod template, so it never restarts a pod on its own.
+- `app.kubernetes.io/name` and `app.kubernetes.io/component` are both `nameOverride`, else `common`. Without it, every consumer's workloads are labelled `common`, and label queries (`kubectl get -l`, Loki, NetworkPolicies) can only tell them apart by `instance`. **Set `nameOverride` (e.g. to the app's name) when you add a new consumer.**
+- Both are selector labels (Deployment and Service). Kubernetes refuses to change a Deployment's selector, so setting or changing `nameOverride` on an existing release fails to apply until the Deployment is deleted and recreated. It also renames objects whose name falls back to `nameOverride` (see Resource names; `fullnameOverride` pins them).
 
 ## Deployment
 
