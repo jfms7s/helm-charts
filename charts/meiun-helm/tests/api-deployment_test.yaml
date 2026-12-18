@@ -37,7 +37,7 @@ tests:
           content: {name: DATABASE_URL, value: "postgres://meiun@meiun-postgres:5432/meiun"}
       - contains:
           path: spec.template.spec.containers[0].env
-          content: {name: PGPASSWORD, value: "test-postgres-password"}
+          content: {name: PGPASSWORD, valueFrom: {secretKeyRef: {name: meiun-meiun-credentials, key: POSTGRES_PASSWORD}}}
       - contains:
           path: spec.template.spec.containers[0].ports
           content: {name: metrics, containerPort: 9464}

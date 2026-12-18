@@ -3,8 +3,12 @@
 # app. One origin, so no CORS.
 #
 # Credentials are {value, valueFrom} maps: `valueFrom` (a corev1 EnvVarSource body, e.g. secretKeyRef) wins over
-# `value`. Argo CD cannot run Helm's `lookup`, so the chart never generates a secret; the render fails while a required
-# one is unset or CHANGE_ME.
+# `value` and is passed to the env var unchanged. A `value` is stored in the chart's own Secret, <release>-meiun-credentials,
+# and the env var reads it with secretKeyRef, so it never appears in a workload spec; the Secret holds only the
+# credentials a rendered workload reads, and is not rendered when every credential uses valueFrom. A pod that reads a
+# `value` credential carries a checksum/credentials annotation, so it rolls when that value changes. The hash is
+# unsalted: give a `value` high entropy, or use valueFrom. Argo CD cannot run Helm's `lookup`, so the chart never
+# generates a secret; the render fails while a required one is unset or CHANGE_ME.
 
 # The app's one public hostname, no scheme (e.g. meiun.example.com). BETTER_AUTH_URL and WEB_ORIGIN are https://<host>.
 host: ""
@@ -68,8 +72,9 @@ api:
     repository: ghcr.io/jfms7s/meiun-api
     tag: v0.1.0
     pullPolicy: IfNotPresent
-  # SSE fan-out runs over Postgres LISTEN/NOTIFY, so more than one replica serves correctly. But every API pod runs
-  # the migrations on start, with no lock: keep 1 on a fresh install and during an upgrade that adds migrations.
+  # SSE fan-out runs over Postgres LISTEN/NOTIFY and, from meiun v0.3.0 on, the start-up migration holds a Postgres
+  # advisory lock, so more than one replica is safe. An older image (the default tag above is v0.1.0) migrates with
+  # no lock: keep 1 there on a fresh install and during an upgrade that adds migrations.
   replicas: 1
   # The API drains requests for 5 s and exits within 15 s of SIGTERM.
   terminationGracePeriodSeconds: 30

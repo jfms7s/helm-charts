@@ -17,6 +17,7 @@ spec:
     metadata:
       labels:
         {{- include "meiun-helm.podLabels" (dict "context" $ "name" "worker" "component" "worker") | nindent 8 }}
+      {{- with include "meiun-helm.credentialsChecksum" (dict "ctx" $ "keys" (list "ANTHROPIC_API_KEY" "MEIUN_LOCAL_API_KEY" "POSTGRES_PASSWORD" "VAPID_PRIVATE_KEY" "VAPID_PUBLIC_KEY")) }}{{ . | nindent 6 }}{{ end }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -45,9 +46,9 @@ spec:
             - name: VAPID_SUBJECT
               value: {{ .Values.vapid.subject | quote }}
             - name: VAPID_PUBLIC_KEY
-              {{- include "meiun-helm.credentialEnv" .Values.vapid.publicKey | nindent 14 }}
+              {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "VAPID_PUBLIC_KEY") | nindent 14 }}
             - name: VAPID_PRIVATE_KEY
-              {{- include "meiun-helm.credentialEnv" .Values.vapid.privateKey | nindent 14 }}
+              {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "VAPID_PRIVATE_KEY") | nindent 14 }}
             {{- end }}
             {{- range .Values.worker.extraEnv }}
             - name: {{ .name }}
