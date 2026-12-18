@@ -2173,6 +2173,27 @@ entries:
   tompero-helm:
   - apiVersion: v2
     appVersion: v0.1.0
+    created: "2026-12-18T15:32:58.291491396Z"
+    description: A Helm chart for Chez Tomperô, a self-hosted recipe manager and meal
+      planner
+    digest: f86255ec5029a8383ca764d6eb7d9dc5164c7a213d17b543812164faf9fbbdb5
+    keywords:
+    - tompero
+    - recipes
+    - meal-planner
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: tompero-helm
+    sources:
+    - https://github.com/jfms7s/tompero
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/tompero-helm-0.4.0/tompero-helm-0.4.0.tgz
+    version: 0.4.0
+  - apiVersion: v2
+    appVersion: v0.1.0
     created: "2026-12-06T16:15:52.958092986Z"
     description: A Helm chart for Chez Tomperô, a self-hosted recipe manager and meal
       planner
@@ -2361,4 +2382,4 @@ entries:
     urls:
     - https://github.com/jfms7s/helm-charts/releases/download/volley-helm-0.1.0/volley-helm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-18T10:31:14.393995034Z"
+generated: "2026-12-18T15:32:58.291663892Z"
