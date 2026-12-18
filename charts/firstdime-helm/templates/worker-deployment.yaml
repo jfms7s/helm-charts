@@ -49,12 +49,7 @@ spec:
               value: {{ .Values.worker.webhookAllowPrivateNetworks | quote }}
             - name: LOG_LEVEL
               value: {{ .Values.worker.logLevel | quote }}
-            {{- if and .Values.smtp.url.value (ne .Values.smtp.url.value "") }}
-            - name: SMTP_URL
-              {{- include "firstdime-helm.credentialEnv" .Values.smtp.url | nindent 14 }}
-            - name: SMTP_FROM
-              {{- include "firstdime-helm.credentialEnv" .Values.smtp.from | nindent 14 }}
-            {{- else if .Values.smtp.url.valueFrom }}
+            {{- if include "firstdime-helm.smtpEnabled" . }}
             - name: SMTP_URL
               {{- include "firstdime-helm.credentialEnv" .Values.smtp.url | nindent 14 }}
             - name: SMTP_FROM

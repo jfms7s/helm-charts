@@ -49,10 +49,7 @@ spec:
             {{- include "firstdime-helm.appEnv" . | nindent 12 }}
             - name: REGISTRATION_ENABLED
               value: {{ .Values.registrationEnabled | quote }}
-            {{- if and .Values.smtp.url.value (ne .Values.smtp.url.value "") }}
-            - name: EMAIL_CONFIGURED
-              value: "true"
-            {{- else if .Values.smtp.url.valueFrom }}
+            {{- if include "firstdime-helm.smtpEnabled" . }}
             - name: EMAIL_CONFIGURED
               value: "true"
             {{- end }}
