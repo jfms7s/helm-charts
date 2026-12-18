@@ -99,3 +99,18 @@ tests:
       - matchRegex:
           path: metadata.name
           pattern: ^.{1,63}$
+
+  - it: labels the Service with the image tag as its version, selector unchanged
+    set:
+      deploy.image.repository: nginx
+      deploy.image.tag: 1.2.3
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/version"]
+          value: "1.2.3"
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: common
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/component: common

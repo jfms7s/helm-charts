@@ -138,6 +138,58 @@ tests:
           path: spec.template.metadata.labels["app.kubernetes.io/component"]
           value: common
 
+  # app.kubernetes.io/version is the image tag, on object metadata only: the
+  # selector and pod template are the same as with any other tag.
+  - it: labels the Deployment with the image tag as its version, selector and pod labels unchanged
+    set:
+      deploy.image.tag: 1.2.3
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/version"]
+          value: "1.2.3"
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: common
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/component: common
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: common
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/component: common
+
+  - it: labels an untagged image's version latest
+    set:
+      deploy.image.tag: ""
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/version"]
+          value: latest
+
+  - it: turns a digest in the tag into a valid label value
+    set:
+      deploy.image.tag: "1.2.3@sha256:0123456789abcdef"
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/version"]
+          value: 1.2.3_sha256_0123456789abcdef
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: nginx:1.2.3@sha256:0123456789abcdef
+
+  # 63 characters at most, starting and ending alphanumeric: the 63rd
+  # character here is "-", trimmed with the "_" before it.
+  - it: cuts a long tag to a valid label value
+    set:
+      deploy.image.tag: "_v01234567890123456789012345678901234567890123456789012345678_-tail"
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/version"]
+          value: v01234567890123456789012345678901234567890123456789012345678
+
   - it: renders simple and map-form container ports together
     set:
       deploy.containerPorts:

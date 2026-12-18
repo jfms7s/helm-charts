@@ -75,7 +75,21 @@ app.kubernetes.io/name: {{ include "common.names.name" . }}
 helm.sh/chart: {{ include "common.names.chart" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | default "latest" | quote }}
+app.kubernetes.io/version: {{ include "common.labels.version" . | quote }}
+{{- end -}}
+
+{{/*
+app.kubernetes.io/version: the image tag, else the chart's appVersion, else
+"latest" (an untagged image is pulled as :latest). Made a valid label value:
+any character other than a letter, digit, ".", "_" or "-" becomes "_" (a
+digest's "@sha256:", a "+"), cut to 63 characters, and trimmed so it starts
+and ends alphanumeric. Object metadata only, so a new tag restarts nothing
+beyond what the image change itself does.
+*/}}
+{{- define "common.labels.version" -}}
+{{- $version := toString (.Values.deploy.image.tag | default .Chart.AppVersion | default "latest") -}}
+{{- $version = regexReplaceAll "[^A-Za-z0-9._-]" $version "_" | trunc 63 | trimAll "._-" -}}
+{{- default "latest" $version -}}
 {{- end -}}
 
 {{/*
