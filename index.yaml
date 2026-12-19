@@ -508,6 +508,25 @@ entries:
     version: 0.1.0
   data-lab-helm:
   - apiVersion: v2
+    created: "2026-12-19T21:13:31.722459063Z"
+    description: Shared infrastructure for the Spark and Flink learning labs — namespaces
+      and engine RBAC
+    digest: 94a237da30d9e52441d536d56fffe9406a74c6a013609588210277336ee8ba3e
+    keywords:
+    - spark
+    - flink
+    - lab
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: data-lab-helm
+    sources:
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/data-lab-helm-0.3.2/data-lab-helm-0.3.2.tgz
+    version: 0.3.2
+  - apiVersion: v2
     appVersion: "1"
     created: "2026-11-03T09:37:55.160477952Z"
     description: Shared infrastructure for the Spark and Flink learning labs — namespaces
@@ -2421,4 +2440,4 @@ entries:
     urls:
     - https://github.com/jfms7s/helm-charts/releases/download/volley-helm-0.1.0/volley-helm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-18T15:39:54.513050343Z"
+generated: "2026-12-19T21:13:31.722663434Z"
