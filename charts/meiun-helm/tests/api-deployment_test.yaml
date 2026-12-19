@@ -158,3 +158,17 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "vapid.subject, vapid.publicKey and vapid.privateKey must be set together, or none"
+
+  - it: fails with a global token budget that is not a whole number
+    set:
+      minds.globalTokensPerDay: lots
+    asserts:
+      - failedTemplate:
+          errorPattern: "minds.globalTokensPerDay must be a whole number of tokens"
+
+  - it: fails with a village cap that is not a whole number
+    set:
+      api.maxVillagesPerOwner: many
+    asserts:
+      - failedTemplate:
+          errorPattern: "api.maxVillagesPerOwner must be a whole number"

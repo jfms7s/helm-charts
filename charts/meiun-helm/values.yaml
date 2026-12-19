@@ -34,6 +34,9 @@ minds:
   localModel: ""
   hostedModel: ""
   tokensPerDay: ""
+  # A daily token budget shared by every village (MEIUN_GLOBAL_TOKENS_PER_DAY, API and worker), on top of each
+  # village's tokensPerDay. Blank or 0: no global budget.
+  globalTokensPerDay: ""
   localApiKey:
     value: ""
     valueFrom: {}
@@ -78,6 +81,9 @@ api:
   replicas: 1
   # The API drains requests for 5 s and exits within 15 s of SIGTERM.
   terminationGracePeriodSeconds: 30
+  # Villages one player may own (MEIUN_MAX_VILLAGES_PER_OWNER); 0 turns the cap off, blank leaves the app's default (3).
+  maxVillagesPerOwner: 3
+  # Extra env vars, each {name, value} or {name, valueFrom} (e.g. a secretKeyRef; valueFrom wins). Same for the worker.
   extraEnv: []
   resources: {}
 

@@ -68,10 +68,11 @@ spec:
             - name: MEIUN_DEBUG_SPEEDS
               value: "1"
             {{- end }}
-            {{- range .Values.api.extraEnv }}
-            - name: {{ .name }}
-              value: {{ .value | quote }}
+            {{- with include "meiun-helm.maxVillagesPerOwner" . }}
+            - name: MEIUN_MAX_VILLAGES_PER_OWNER
+              value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.api.extraEnv }}{{- include "meiun-helm.extraEnv" . | trim | nindent 12 }}{{- end }}
           # Migrations run before the server listens: allow five minutes for them on start.
           startupProbe:
             httpGet:
