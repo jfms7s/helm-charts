@@ -197,6 +197,15 @@ Agents never run this; they re-run the workflow and wait, or stop and report. Re
    `cr upload` creates the GitHub Releases from `.cr-release-packages/`; `cr index` adds them to `gh-pages` `index.yaml` and pushes it. `.cr-release-packages/` and `.cr-index/` are scratch: delete them afterwards.
 5. Record the manual publish (chart, version, commit, why) in the PR that merged the change or in the release notes. The next green `release` job skips the versions that already exist.
 
+## Verification
+
+Every PR says how it was checked; `.github/pull_request_template.md` has the sections. What counts depends on the change, and a PR that does both meets both:
+
+- **Kubernetes shape** (objects, labels, probes, resources, volumes, scheduling, RBAC, Ingress): `make test` and a look at the render are enough. Write "n/a: Kubernetes shape only" under "Verified on a running app" ("n/a: docs / chart metadata only" for a PR that changes no render).
+- **App configuration** (env vars, mounted config files, app flags or arguments): a key the app ignores still renders, lints and unit-tests cleanly, so these checks prove nothing about it. The PR cites an observed result on a running instance: a pod log line, UI behaviour or command output, with the date and the image tag it ran. Never paste a secret value or an env dump, and never use `kubectl exec`, `logs` or `describe` to read env vars or mounted secrets: show behaviour or log lines that don't echo config. If nothing can be run yet, say so in the PR and don't call the fix verified.
+
+`640f263` is the model for the shape of the evidence: it names the failure, the reproduction and its result (default checkpointing wedged 3 of 3 runs; a 30 s interval survived 3 of 3). A PR like it also gives the image tag and the date of the run.
+
 ## Review before merge
 
 Run the `platform-reviewer` agent on infrastructure changes (Helm charts, Terraform, Ansible, Argo CD manifests) before merging. Its findings are input to weigh: each names where the rule comes from and can be rejected.
