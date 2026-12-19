@@ -1223,6 +1223,26 @@ entries:
   meiun-helm:
   - apiVersion: v2
     appVersion: v0.1.0
+    created: "2026-12-19T21:22:04.766532358Z"
+    description: A Helm chart for deploying meiun, a village sim of LLM-driven villagers,
+      on Kubernetes
+    digest: 2e35ab5ab73aecb78f19db4a5e4c3c8f2d6e7741b7e565f7af11e16e1d3fc36d
+    keywords:
+    - meiun
+    - game
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: meiun-helm
+    sources:
+    - https://github.com/jfms7s/meiun
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/meiun-helm-0.4.0/meiun-helm-0.4.0.tgz
+    version: 0.4.0
+  - apiVersion: v2
+    appVersion: v0.1.0
     created: "2026-12-18T15:34:39.235445863Z"
     description: A Helm chart for deploying meiun, a village sim of LLM-driven villagers,
       on Kubernetes
@@ -2440,4 +2460,4 @@ entries:
     urls:
     - https://github.com/jfms7s/helm-charts/releases/download/volley-helm-0.1.0/volley-helm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-19T21:13:31.722663434Z"
+generated: "2026-12-19T21:22:04.766724339Z"
