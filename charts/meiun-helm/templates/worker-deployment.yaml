@@ -50,10 +50,7 @@ spec:
             - name: VAPID_PRIVATE_KEY
               {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "VAPID_PRIVATE_KEY") | nindent 14 }}
             {{- end }}
-            {{- range .Values.worker.extraEnv }}
-            - name: {{ .name }}
-              value: {{ .value | quote }}
-            {{- end }}
+            {{- with .Values.worker.extraEnv }}{{ include "meiun-helm.extraEnv" . | nindent 12 }}{{ end }}
           # The worker has no HTTP API; its metrics server answers once the queue and the scheduler started.
           startupProbe:
             httpGet:

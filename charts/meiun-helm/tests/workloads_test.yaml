@@ -44,3 +44,59 @@ tests:
           path: spec.template.spec.containers[0].env
           content: {name: VAPID_SUBJECT, value: "mailto:god@example.test"}
         template: templates/worker-deployment.yaml
+
+  - it: passes the global token budget to the API and the worker
+    set:
+      minds.globalTokensPerDay: 5000000
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: MEIUN_GLOBAL_TOKENS_PER_DAY, value: "5000000"}
+
+  - it: leaves the global token budget out by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env[?(@.name == "MEIUN_GLOBAL_TOKENS_PER_DAY")]
+
+  - it: renders extraEnv entries with value or valueFrom (valueFrom passed through unchanged)
+    set:
+      api.extraEnv:
+        - {name: PLAIN, value: "1"}
+        - {name: FROM_SECRET, valueFrom: {secretKeyRef: {name: meiun-secrets, key: EXTRA}}}
+      worker.extraEnv:
+        - {name: PLAIN, value: "1"}
+        - {name: FROM_SECRET, valueFrom: {secretKeyRef: {name: meiun-secrets, key: EXTRA}}}
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: PLAIN, value: "1"}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: FROM_SECRET, valueFrom: {secretKeyRef: {name: meiun-secrets, key: EXTRA}}}
+
+  - it: gives the village cap to the API only, 3 by default
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: MEIUN_MAX_VILLAGES_PER_OWNER, value: "3"}
+        template: templates/api-deployment.yaml
+      - notExists:
+          path: spec.template.spec.containers[0].env[?(@.name == "MEIUN_MAX_VILLAGES_PER_OWNER")]
+        template: templates/worker-deployment.yaml
+
+  - it: keeps a village cap of 0 (no cap)
+    set:
+      api.maxVillagesPerOwner: 0
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: MEIUN_MAX_VILLAGES_PER_OWNER, value: "0"}
+        template: templates/api-deployment.yaml
+
+  - it: leaves a blank village cap to the app's default
+    set:
+      api.maxVillagesPerOwner: ""
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env[?(@.name == "MEIUN_MAX_VILLAGES_PER_OWNER")]
+        template: templates/api-deployment.yaml

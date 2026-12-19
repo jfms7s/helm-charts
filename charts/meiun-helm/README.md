@@ -30,5 +30,8 @@ A pod that reads a `value` credential carries a `checksum/credentials` annotatio
 - `oidc`: login through an OpenID Connect provider, on when `issuer`, `clientId` and `clientSecret` are all set. Register `https://<host>/api/auth/callback/<providerId>` (default `homelab`) as the redirect URI.
 - `vapid`: Web Push, on when `subject`, `publicKey` and `privateKey` are all set. The private key reaches the worker only.
 - `minds`: the model routes (`MEIUN_*`) and `anthropicApiKey`, given to the API and the worker.
+- `minds.globalTokensPerDay`: a daily token budget shared by every village (`MEIUN_GLOBAL_TOKENS_PER_DAY`, API and worker). Blank or `0` leaves it off.
+- `api.maxVillagesPerOwner`: how many villages one player may own (`MEIUN_MAX_VILLAGES_PER_OWNER`, API only). Default `3`; `0` turns the cap off; blank leaves the app's default.
+- `api.extraEnv`, `worker.extraEnv`: extra env vars, each `{name, value}` or `{name, valueFrom}`. A `valueFrom` (for example a `secretKeyRef`) wins and is passed through unchanged.
 
 `ci/test-values.yaml` has valid dummy values for linting and the unit tests.

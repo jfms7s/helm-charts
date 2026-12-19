@@ -195,9 +195,16 @@ placeholder credential, no host, or a database that would not survive a restart.
 {{- else if not $.Values.database.url -}}
   {{- fail "meiun-helm: database.url must be set when postgres.enabled is false" -}}
 {{- end -}}
-{{- with $.Values.minds.tokensPerDay -}}
-  {{- if not (regexMatch "^[0-9]+$" (include "meiun-helm.envString" .)) -}}
-    {{- fail (printf "meiun-helm: minds.tokensPerDay must be a whole number of tokens (got %v)" .) -}}
+{{- range $key := list "tokensPerDay" "globalTokensPerDay" -}}
+  {{- with index $.Values.minds $key -}}
+    {{- if not (regexMatch "^[0-9]+$" (include "meiun-helm.envString" .)) -}}
+      {{- fail (printf "meiun-helm: minds.%s must be a whole number of tokens (got %v)" $key .) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with include "meiun-helm.maxVillagesPerOwner" $ -}}
+  {{- if not (regexMatch "^[0-9]+$" .) -}}
+    {{- fail (printf "meiun-helm: api.maxVillagesPerOwner must be a whole number, 0 for no cap (got %v)" .) -}}
   {{- end -}}
 {{- end -}}
 {{- $oidc := list $.Values.oidc.issuer (include "meiun-helm.isSet" $.Values.oidc.clientId) (include "meiun-helm.isSet" $.Values.oidc.clientSecret) | compact | len -}}
@@ -228,7 +235,7 @@ The env both the API and the worker need: the database and the minds' routes. On
 {{- end }}
 - name: METRICS_PORT
   value: {{ $.Values.metrics.port | quote }}
-{{- range $name, $key := dict "MEIUN_LOCAL_BASE_URL" "localBaseUrl" "MEIUN_LOCAL_MODEL" "localModel" "MEIUN_HOSTED_MODEL" "hostedModel" "MEIUN_TOKENS_PER_DAY" "tokensPerDay" }}
+{{- range $name, $key := dict "MEIUN_LOCAL_BASE_URL" "localBaseUrl" "MEIUN_LOCAL_MODEL" "localModel" "MEIUN_HOSTED_MODEL" "hostedModel" "MEIUN_TOKENS_PER_DAY" "tokensPerDay" "MEIUN_GLOBAL_TOKENS_PER_DAY" "globalTokensPerDay" }}
 {{- with (index $.Values.minds $key) }}
 - name: {{ $name }}
   value: {{ include "meiun-helm.envString" . | quote }}
@@ -241,6 +248,31 @@ The env both the API and the worker need: the database and the minds' routes. On
 {{- if include "meiun-helm.isSet" $.Values.minds.anthropicApiKey }}
 - name: ANTHROPIC_API_KEY
   {{- include "meiun-helm.credentialEnv" (dict "ctx" $ "key" "ANTHROPIC_API_KEY") | nindent 2 }}
+{{- end }}
+{{- end -}}
+
+{{/*
+api.maxVillagesPerOwner as an env string, or empty when it is unset (null or ""). 0 is kept: it turns the cap off.
+*/}}
+{{- define "meiun-helm.maxVillagesPerOwner" -}}
+{{- $v := .Values.api.maxVillagesPerOwner -}}
+{{- if not (or (kindIs "invalid" $v) (and (kindIs "string" $v) (eq $v ""))) -}}
+{{- include "meiun-helm.envString" $v -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+A workload's extraEnv entries, each {name, value} or {name, valueFrom}: valueFrom (a corev1 EnvVarSource body) wins
+and is passed through unchanged, so an extra variable can come from a Secret. Pass the list.
+*/}}
+{{- define "meiun-helm.extraEnv" -}}
+{{- range . }}
+- name: {{ .name }}
+{{- if .valueFrom }}
+  valueFrom: {{- toYaml .valueFrom | nindent 4 }}
+{{- else }}
+  value: {{ .value | quote }}
+{{- end }}
 {{- end }}
 {{- end -}}
 
