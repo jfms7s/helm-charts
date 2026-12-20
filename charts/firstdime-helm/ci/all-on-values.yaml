@@ -1,0 +1,117 @@
+# CI-only: turns on every off-by-default branch at once so kubeconform -strict
+# sees them together (layered on ci/test-values.yaml by the Makefile's validate
+# loop). The single-feature fixtures next to it keep each default-off path
+# covered on its own. The PodMonitors stay unrendered: plain `helm template`
+# does not pass the monitoring.coreos.com/v1 CRD (their unit tests cover them).
+# Dummy values only.
+imagePullSecrets:
+  - name: ghcr-pull
+
+registrationEnabled: false
+tz: Europe/Lisbon
+otelEndpoint: http://otel-collector.observability:4317
+trustProxy: "10.42.0.0/16"
+
+postgres:
+  exporter:
+    enabled: true
+  config:
+    work_mem: "8MB"
+
+monitoring:
+  enabled: true
+
+copyJob:
+  enabled: true
+  image:
+    tag: v0.0.0-test
+  sourceTokenSecret:
+    name: firstdime-secrets
+    key: db-auth-token
+
+sqld:
+  checkpointIntervalSeconds: "60"
+  extraArgs:
+    - --max-log-size=200
+  extraEnv:
+    - name: RUST_LOG
+      value: info
+  writeProbe:
+    enabled: true
+  persistence:
+    claim:
+      name: firstdime-sqld-data
+      storageClassName: test-block
+      size: 1Gi
+    subPath: data
+
+frankfurter:
+  enabled: true
+  extraEnv:
+    - name: EXAMPLE
+      value: "1"
+  persistence:
+    claim:
+      storageClassName: test-block
+      size: 5Gi
+    subPath: data
+
+bankSync:
+  enabled: true
+  host: bank-sync.example.com
+  trustProxy: "10.42.0.0/16"
+  tls:
+    - secretName: bank-sync-tls
+      hosts:
+        - bank-sync.example.com
+  extraEnv:
+    - name: EXAMPLE
+      value: "1"
+  ebAppId:
+    valueFrom:
+      secretKeyRef: {name: firstdime-bank-sync-secrets, key: eb-app-id}
+  fdToken:
+    valueFrom:
+      secretKeyRef: {name: firstdime-bank-sync-secrets, key: bm-token}
+  adminPasswordHash:
+    value: "test-admin-password-hash"
+  sessionSecret:
+    value: "test-bank-sync-session-secret-1234567890"
+  privateKeySecret:
+    name: firstdime-bank-sync-secrets
+    key: eb-private-key
+  persistence:
+    claim:
+      storageClassName: test-block
+      size: 1Gi
+    subPath: data
+
+worker:
+  webhookAllowPrivateNetworks: true
+  metrics:
+    enabled: true
+
+nats:
+  exporter:
+    enabled: true
+  persistence:
+    claim:
+      storageClassName: test-block
+      size: 1Gi
+    subPath: data
+
+smtp:
+  url:
+    valueFrom:
+      secretKeyRef: {name: firstdime-secrets, key: smtp-url}
+  from:
+    value: "firstdime@example.com"
+
+ingress:
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+  tls:
+    - secretName: firstdime-tls
+      hosts:
+        - budget.example.com
+        - budget-api.example.com

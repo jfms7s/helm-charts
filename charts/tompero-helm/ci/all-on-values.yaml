@@ -1,0 +1,62 @@
+# CI-only: turns on every off-by-default branch so kubeconform -strict sees it
+# (layered on values.yaml by the Makefile's validate loop; this chart has no
+# ci/test-values.yaml). Dummy values only.
+imagePullSecrets:
+  - name: ghcr-pull
+
+server:
+  secureCookies: true
+  databaseUrl:
+    valueFrom:
+      secretKeyRef:
+        name: tompero-db
+        key: url
+  extraEnv:
+    - name: TOMPERO_EXAMPLE
+      value: "1"
+    - name: TOMPERO_SECRET_KEY
+      valueFrom:
+        secretKeyRef:
+          name: tompero-secrets
+          key: secret-key
+  persistence:
+    claim:
+      storageClassName: synology-iscsi
+      size: 1Gi
+    volume:
+      persistentVolumeClaim:
+        claimName: test-release-tompero-server-data
+    subPath: data
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+securityContext:
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+podSecurityContext:
+  fsGroup: 65532
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+  hosts:
+    - host: tompero.example.test
+      paths:
+        - path: /
+          pathType: Prefix
+          port: 8080
+  tls:
+    - secretName: tompero-tls
+      hosts:
+        - tompero.example.test
