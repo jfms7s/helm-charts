@@ -1,0 +1,35 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+# Every long-running pod of the chart (bank-sync and the exporters have their own
+# hardening tests). Each assert runs against every template listed here.
+suite: pod hardening
+templates:
+  - templates/api-deployment.yaml
+  - templates/worker-deployment.yaml
+  - templates/web-deployment.yaml
+  - templates/nats-deployment.yaml
+  - templates/sqld-deployment.yaml
+  - templates/frankfurter-deployment.yaml
+values:
+  - ../ci/test-values.yaml
+  - ../ci/frankfurter-values.yaml
+tests:
+  # The whole container securityContext, so loosening or adding a field fails.
+  - it: every pod is hardened (non-root, seccomp, no token, read-only root, no escalation, no capabilities)
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile
+          value:
+            type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
