@@ -1,0 +1,89 @@
+# CI-only: turns on every off-by-default branch so kubeconform -strict sees it
+# (layered on ci/test-values.yaml by the Makefile's validate loop). The
+# ServiceMonitor stays off: kubeconform has no schema for its CRD. Dummy values
+# only.
+imagePullSecrets:
+  - name: meiun-ghcr-secrets
+
+debugSpeeds: true
+
+minds:
+  localBaseUrl: http://192.168.10.11:11434/v1
+  localModel: qwen3:8b
+  hostedModel: claude-haiku-5-5
+  tokensPerDay: "200000"
+  globalTokensPerDay: "1000000"
+  localApiKey:
+    value: "test-local-api-key"
+  anthropicApiKey:
+    valueFrom:
+      secretKeyRef:
+        name: meiun-secrets
+        key: anthropic-api-key
+
+oidc:
+  issuer: https://auth.example.test/application/o/meiun/
+  clientId:
+    value: "test-client-id"
+  clientSecret:
+    valueFrom:
+      secretKeyRef:
+        name: meiun-secrets
+        key: oidc-client-secret
+
+vapid:
+  subject: mailto:admin@example.test
+  publicKey:
+    value: "test-vapid-public-key"
+  privateKey:
+    valueFrom:
+      secretKeyRef:
+        name: meiun-secrets
+        key: vapid-private-key
+
+api:
+  replicas: 2
+  maxVillagesPerOwner: 5
+  extraEnv:
+    - name: MEIUN_EXAMPLE
+      value: "1"
+    - name: MEIUN_EXAMPLE_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: meiun-secrets
+          key: example
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+worker:
+  extraEnv:
+    - name: MEIUN_EXAMPLE
+      value: "1"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+web:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+
+postgres:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+
+ingress:
+  className: traefik
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+  tls:
+    - secretName: meiun-tls
+      hosts:
+        - meiun.example.test
