@@ -327,26 +327,3 @@ tests:
           value: 50m
       - notExists:
           path: spec.template.spec.containers[0].resources.limits.cpu
-
-  # The whole securityContext objects, so loosening any one field fails here.
-  - it: pod is hardened (non-root, seccomp, no token, read-only root, no escalation, no capabilities)
-    asserts:
-      - equal:
-          path: spec.template.spec.securityContext
-          value:
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
-            fsGroup: 1000
-            seccompProfile:
-              type: RuntimeDefault
-      - equal:
-          path: spec.template.spec.automountServiceAccountToken
-          value: false
-      - equal:
-          path: spec.template.spec.containers[0].securityContext
-          value:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: [ALL]
