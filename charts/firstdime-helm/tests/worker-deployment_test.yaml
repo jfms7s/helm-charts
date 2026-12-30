@@ -255,6 +255,9 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].livenessProbe.initialDelaySeconds
           value: 0
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.periodSeconds
+          value: 20
 
   - it: sets FRANKFURTER_URL to the in-chart service when frankfurter is enabled
     set:
