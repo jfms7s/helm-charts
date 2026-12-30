@@ -530,3 +530,20 @@ spec:
                 port:
                   number: 80
 {{- end -}}
+
+{{/*
+nats.conf, shared by its ConfigMap and the NATS pod's checksum annotation. Sizes stay unquoted: nats-server reads
+MB as a number suffix and rejects a quoted "800MB".
+*/}}
+{{- define "firstdime-helm.natsConf" -}}
+http_port: 8222
+jetstream {
+  store_dir: "/data"
+  {{- with .Values.nats.jetstream.maxMemoryStore }}
+  max_memory_store: {{ . }}
+  {{- end }}
+  {{- with .Values.nats.jetstream.maxFileStore }}
+  max_file_store: {{ . }}
+  {{- end }}
+}
+{{- end -}}

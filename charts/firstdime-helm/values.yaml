@@ -469,6 +469,15 @@ nats:
       memory: 32Mi
     limits:
       memory: 128Mi
+  # Server-wide JetStream limits, written to nats.conf as size strings (KB, MB, GB, 1024-based). Empty leaves a
+  # limit out, and nats-server then picks it: 75% of the free disk at startup, and 75% of memory (of GOMEMLIMIT if
+  # lower). Streams already above maxFileStore still load and can be read, but every publish is refused until they
+  # are purged or the limit is raised, so keep it above what `/data` holds and below the size of the volume.
+  jetstream:
+    maxMemoryStore: 32MB
+    maxFileStore: 800MB
+  # GOMEMLIMIT for nats-server, about 80% of the memory limit: change the two together. Empty leaves it unset.
+  goMemLimit: 100MiB
   # Non-root user ID (numeric)
   runAsUser: 1000
   runAsGroup: 1000

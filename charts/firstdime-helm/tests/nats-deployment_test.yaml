@@ -28,23 +28,50 @@ tests:
           path: spec.template.spec.containers[0].image
           value: nats:2.15.0-alpine
 
-  - it: starts with JetStream, data dir, and monitor port
+  - it: starts from the config file alone
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args
+          value:
+            - -c
+            - /etc/nats/nats.conf
+
+  - it: mounts the config read-only at /etc/nats
     asserts:
       - contains:
-          path: spec.template.spec.containers[0].args
-          content: -js
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: config
+            mountPath: /etc/nats
+            readOnly: true
       - contains:
-          path: spec.template.spec.containers[0].args
-          content: -sd
+          path: spec.template.spec.volumes
+          content:
+            name: config
+            configMap:
+              name: RELEASE-NAME-firstdime-nats-config
+
+  - it: rolls the pod when the config changes
+    asserts:
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/config"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: sets GOMEMLIMIT below the memory limit
+    asserts:
       - contains:
-          path: spec.template.spec.containers[0].args
-          content: /data
-      - contains:
-          path: spec.template.spec.containers[0].args
-          content: -m
-      - contains:
-          path: spec.template.spec.containers[0].args
-          content: "8222"
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GOMEMLIMIT
+            value: 100MiB
+
+  - it: leaves GOMEMLIMIT out when empty
+    set:
+      nats:
+        goMemLimit: ""
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env
 
   - it: exposes client port 4222 and monitor port 8222
     asserts:

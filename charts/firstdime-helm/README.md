@@ -211,6 +211,8 @@ resource and default PVC name changes on the move to 0.7.0: it is a data migrati
 | `smtp.url.value` or `valueFrom` | SMTP server URL (enables email notifications). A `value` is stored in the chart Secret | `` |
 | `smtp.from.value` or `valueFrom` | From email address. A `value` is stored in the chart Secret | `` |
 | `imagePullSecrets` | Image pull secrets for private registries | `[]` |
+| `nats.jetstream.maxMemoryStore` / `nats.jetstream.maxFileStore` | Server-wide JetStream memory and file limits (`max_memory_store` / `max_file_store` in `nats.conf`), as size strings (`MB` = 1024 x 1024). Empty leaves the limit to nats-server. See [NATS data volume](#nats-data-volume) | `32MB` / `800MB` |
+| `nats.goMemLimit` | `GOMEMLIMIT` of nats-server, about 80% of `nats.resources.limits.memory`. Empty leaves it unset | `100MiB` |
 | `nats.persistence.volume` | Volume source for NATS data. Empty mounts the chart's claim when `nats.persistence.claim` is set, else an `emptyDir` | `emptyDir` |
 | `sqld.persistence.claim` / `nats.persistence.claim` / `frankfurter.persistence.claim` / `bankSync.persistence.claim` | `{name, storageClassName, size}`: when the class is set, render a PVC named `name`, default `<fullname>-<sqld\|nats\|frankfurter\|bank-sync>-data` (RWO, kept on uninstall/prune); leave `persistence.volume` empty to mount it (an explicit `volume` wins). No claim renders for a disabled sqld, Frankfurter or bank-sync. A claim's class can't change in place: to move storage, set a new `name` (the old claim is kept) | unset |
 | `sqld.persistence.subPath` / `nats.persistence.subPath` / `frankfurter.persistence.subPath` / `bankSync.persistence.subPath` | Subdirectory of the volume to mount as the data dir (use on block-backed PVCs to keep ext4's `lost+found` out of it) | `""` |
@@ -356,6 +358,10 @@ The attachments volume is mounted at `/data/attachments` in both the API and wor
 - **Local storage**: Use with `local-path` provisioner pinned to a single node if shared storage is unavailable
 
 ### NATS Data Volume
+
+NATS reads its settings from `nats.conf` in the `<fullname>-nats-config` ConfigMap; a change to it restarts the pod.
+
+`nats.jetstream.maxFileStore` caps what all streams together may store. The default, `800MB`, fits a 1Gi volume; raise it for a larger one. Streams already above the cap still load and can be read, but nats-server refuses every publish (`insufficient resources`) until data is purged or the cap is raised, so check what `/data` holds before lowering it.
 
 NATS JetStream data is stored at `/data` in the NATS pod. Configuration:
 
