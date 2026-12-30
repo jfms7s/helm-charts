@@ -8,6 +8,7 @@ metadata:
   annotations:
     description: "First Dime async task worker, scheduler, and event relay. Never more than 1 replica."
 spec:
+  revisionHistoryLimit: 3
   # 0 or 1 (validated): the worker runs the scheduler and the outbox relay, so never two. 0 stops it (cutover).
   replicas: {{ .Values.worker.replicas }}
   strategy:

@@ -10,6 +10,7 @@ metadata:
   annotations:
     description: "LibSQL (Turso) database server. MUST run at exactly 1 replica."
 spec:
+  revisionHistoryLimit: 3
   # HARDCODED: Single replica (never two sqld processes on one SQLite file — corruption risk)
   replicas: 1
   strategy:

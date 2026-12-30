@@ -8,6 +8,7 @@ metadata:
   annotations:
     description: "First Dime API server"
 spec:
+  revisionHistoryLimit: 3
   replicas: {{ .Values.api.replicas }}
   selector:
     matchLabels:

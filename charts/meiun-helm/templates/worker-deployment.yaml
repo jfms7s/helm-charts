@@ -6,6 +6,7 @@ metadata:
   labels:
     {{- include "meiun-helm.labels" (dict "context" $ "name" "worker" "component" "worker") | nindent 4 }}
 spec:
+  revisionHistoryLimit: 3
   # One worker, and never two during a rollout (see values.yaml worker).
   replicas: 1
   strategy:

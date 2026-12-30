@@ -5,6 +5,7 @@ metadata:
   labels:
     {{- include "meiun-helm.labels" (dict "context" $ "name" "web" "component" "frontend") | nindent 4 }}
 spec:
+  revisionHistoryLimit: 3
   replicas: {{ .Values.web.replicas }}
   selector:
     matchLabels:

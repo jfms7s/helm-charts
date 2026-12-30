@@ -8,6 +8,7 @@ metadata:
   annotations:
     description: "First Dime web UI frontend (Nginx)"
 spec:
+  revisionHistoryLimit: 3
   replicas: {{ .Values.web.replicas }}
   selector:
     matchLabels:

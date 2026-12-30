@@ -12,6 +12,7 @@ metadata:
   labels:
     {{- include "firstdime-helm.labels" (dict "context" $ "name" "postgres-exporter" "component" "metrics") | nindent 4 }}
 spec:
+  revisionHistoryLimit: 3
   # A separate pod, not a sidecar of the StatefulSet: adding, changing or removing it never restarts Postgres,
   # and a bad image cannot take the database down. It connects through the Service.
   replicas: 1
