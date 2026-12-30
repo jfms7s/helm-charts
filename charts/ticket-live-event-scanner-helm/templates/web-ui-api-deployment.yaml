@@ -87,6 +87,10 @@ spec:
             - name: CORS_ORIGIN
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.webUiApi.trustedProxyCidrs }}
+            - name: TRUSTED_PROXY_CIDRS
+              value: {{ . | quote }}
+            {{- end }}
           resources:
             {{- toYaml .Values.webUiApi.resources | nindent 12 }}
           # Opening and migrating the database runs before the HTTP listener
