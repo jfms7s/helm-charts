@@ -46,14 +46,15 @@ spec:
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10
-            timeoutSeconds: 1
+            timeoutSeconds: 3
           livenessProbe:
             httpGet:
               path: /
               port: http
             initialDelaySeconds: 15
             periodSeconds: 30
-            timeoutSeconds: 1
+            timeoutSeconds: 5
+            failureThreshold: 5
           volumeMounts:
             - name: tmp
               mountPath: /tmp
