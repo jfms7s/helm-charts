@@ -3,10 +3,9 @@
 A Helm chart for deploying [Ticket Live Event Scanner](https://github.com/jfms7s/ticket-live-event-scanner),
 a scraper/notifier pipeline that watches ticketline.pt event listings, pushes
 Telegram alerts, and emails a calendar invite (.ics) when an event is marked
-purchased. Everything runs in one pod (web-ui-api) on one SQLite file; there is no message broker. Modeled on
-upstream's own
-[deploy/k8s](https://github.com/jfms7s/ticket-live-event-scanner/tree/master/deploy/k8s)
-manifests.
+purchased. Everything runs in one pod (web-ui-api) on one SQLite file; there is no message broker. The app's
+[README](https://github.com/jfms7s/ticket-live-event-scanner#readme)
+describes its settings.
 
 ## Prerequisites
 
@@ -47,6 +46,7 @@ without a `valueFrom` (since 0.7.0); see the note below.
 | `smtp.from` / `smtp.to` | From address and comma-separated recipient list for the calendar-invite email | `CHANGE_ME` |
 | `webUiApi.image.*` | Web UI API image | `ghcr.io/jfms7s/ticket-live-event-scanner-web-ui-api:latest` |
 | `webUiApi.corsOrigin` | `CORS_ORIGIN`, only for a dashboard served from another origin (dev). Empty: no CORS headers (web-ui-api serves the dashboard itself) | `""` |
+| `webUiApi.trustedProxyCidrs` | `TRUSTED_PROXY_CIDRS`, the proxies whose `X-Forwarded-For` names the client for the rate limit (app > v0.16.0; see [Security](#security)). Empty: not set, trust none | `""` |
 | `webUiApi.metrics.serviceMonitor.enabled` / `.interval` / `.labels` | ServiceMonitor for web-ui-api's `/metrics` (scraper run health, app >= v0.6.0); needs the Prometheus Operator CRDs. The alert rules belong with your Prometheus | `false` / `60s` / `{}` |
 | `webUiApi.resources` | Web UI API container resources | `requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 200m, memory: 128Mi}` |
 | `ingress.enabled` / `ingress.className` / `ingress.hosts` / `ingress.tls` | Ingress for the web UI (web-ui-api serves the dashboard at `/` and the API under `/api`); a path's `service` routes it to another Service instead, always on that Service's port named `http` (a path's `port` key is ignored) | disabled |
@@ -105,6 +105,22 @@ Mutating calls need an `X-Requested-With` header, so other sites cannot
 trigger them from a visitor's browser; that is not authentication and does
 not stop direct requests. No CORS headers are sent unless
 `webUiApi.corsOrigin` is set.
+
+The mutating routes are rate-limited per client address (app > v0.16.0; see
+[Rate limit on mutating routes](https://github.com/jfms7s/ticket-live-event-scanner#rate-limit-on-mutating-routes)).
+Behind an ingress the app sees only the proxy's address, so without
+`webUiApi.trustedProxyCidrs` all visitors share one budget and one client can
+block everyone's writes. On k3s, Traefik runs in the pod range,
+`10.42.0.0/16` by default:
+
+```yaml
+webUiApi:
+  trustedProxyCidrs: "10.42.0.0/16"
+```
+
+Any pod in that range can then name any client address, so let only the
+ingress and this namespace reach the pod (a NetworkPolicy, which this chart
+does not create).
 
 ## Resource names
 

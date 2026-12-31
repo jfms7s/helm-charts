@@ -3,6 +3,8 @@
 database:
   sqlite:
     allowEmpty: true
+webUiApi:
+  trustedProxyCidrs: "10.42.0.0/16"
 ingress:
   enabled: true
   className: traefik

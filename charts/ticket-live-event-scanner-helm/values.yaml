@@ -90,6 +90,15 @@ webUiApi:
   # web-ui-api serves the dashboard itself, so the browser makes same-origin
   # calls. Never "*": the API is unauthenticated and has side effects.
   corsOrigin: ""
+  # TRUSTED_PROXY_CIDRS: comma-separated CIDRs of the proxies whose
+  # X-Forwarded-For names the client, for the per-client rate limit on the
+  # mutating routes (app > v0.16.0: no release up to v0.16.0 reads it).
+  # Behind an ingress set it, or all visitors share one budget; on k3s the pod
+  # range, where Traefik runs, is 10.42.0.0/16 by default. Any pod in the
+  # range can then name a client, so let only the ingress and this namespace
+  # reach the pod. A prefix of length 0 (0.0.0.0/0) stops the app at start.
+  # Empty (default): trust none.
+  trustedProxyCidrs: ""
   # Scraper run health on web-ui-api's /metrics (app >= v0.6.0): last run,
   # run failed and per-hub consecutive empty runs, for Prometheus alert
   # rules. Off by default; needs the Prometheus Operator CRDs.
