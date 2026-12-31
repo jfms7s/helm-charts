@@ -7,6 +7,7 @@ metadata:
   labels:
     {{- include "firstdime-helm.labels" (dict "context" $ "name" "nats-exporter" "component" "metrics") | nindent 4 }}
 spec:
+  revisionHistoryLimit: 3
   # A separate pod, not a sidecar of the NATS Deployment (strategy Recreate): adding, changing or removing it never
   # restarts the event bus, and a bad image cannot take it down. It reads the monitoring port through the Service.
   replicas: 1

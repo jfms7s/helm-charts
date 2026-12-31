@@ -9,6 +9,7 @@ metadata:
   annotations:
     description: "bank-sync (Enable Banking -> POST /imports, SQLite). Never more than 1 replica."
 spec:
+  revisionHistoryLimit: 3
   # 0 or 1 (validated): one process per SQLite file, and startup clears the run
   # lease a previous pod left, which would break a second live replica's run.
   # 0 stops it (cutover).

@@ -1,0 +1,38 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: nats-configmap
+templates:
+  - templates/nats-configmap.yaml
+values:
+  - ../ci/test-values.yaml
+tests:
+  - it: keeps the store dir and monitoring port and caps JetStream by default
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-firstdime-nats-config
+      - equal:
+          path: data["nats.conf"]
+          value: |
+            http_port: 8222
+            jetstream {
+              store_dir: "/data"
+              max_memory_store: 32MB
+              max_file_store: 800MB
+            }
+
+  - it: leaves a limit out when its value is empty
+    set:
+      nats:
+        jetstream:
+          maxMemoryStore: ""
+          maxFileStore: ""
+    asserts:
+      - equal:
+          path: data["nats.conf"]
+          value: |
+            http_port: 8222
+            jetstream {
+              store_dir: "/data"
+            }

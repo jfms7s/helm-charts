@@ -1,0 +1,17 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: revision history limit
+templates:
+  - templates/api-deployment.yaml
+  - templates/postgres-deployment.yaml
+  - templates/web-deployment.yaml
+  - templates/worker-deployment.yaml
+# all-on-values turns on every optional Deployment.
+values:
+  - ../ci/test-values.yaml
+  - ../ci/all-on-values.yaml
+tests:
+  - it: keeps 3 old ReplicaSets on every Deployment
+    asserts:
+      - equal:
+          path: spec.revisionHistoryLimit
+          value: 3

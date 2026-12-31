@@ -8,6 +8,7 @@ metadata:
   annotations:
     description: "First Dime async task worker, scheduler, and event relay. Never more than 1 replica."
 spec:
+  revisionHistoryLimit: 3
   # 0 or 1 (validated): the worker runs the scheduler and the outbox relay, so never two. 0 stops it (cutover).
   replicas: {{ .Values.worker.replicas }}
   strategy:
@@ -99,7 +100,7 @@ spec:
                 - -c
                 - test -f "$WORKER_HEARTBEAT_FILE" && [ $(( $(date +%s) - $(stat -c %Y "$WORKER_HEARTBEAT_FILE") )) -lt 30 ]
             initialDelaySeconds: 0
-            periodSeconds: 10
+            periodSeconds: 20
             timeoutSeconds: 5
             failureThreshold: 3
           {{- include "firstdime-helm.attachmentsVolumeMounts" . | nindent 10 }}

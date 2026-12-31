@@ -5,6 +5,7 @@ metadata:
   labels:
     {{- include "tompero-helm.labels" (dict "context" $ "name" "server" "component" "server") | nindent 4 }}
 spec:
+  revisionHistoryLimit: 3
   # One replica only: the default SQLite database and the image store live in
   # a single volume, so a second pod (or an overlapping rollout) would share it.
   replicas: 1

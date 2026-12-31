@@ -7,6 +7,7 @@ metadata:
   annotations:
     description: "NATS JetStream message bus for webhooks and events"
 spec:
+  revisionHistoryLimit: 3
   # HARDCODED: Single replica (NATS cluster setup not configured)
   replicas: 1
   strategy:
@@ -18,6 +19,8 @@ spec:
     metadata:
       labels:
         {{- include "firstdime-helm.podLabels" (dict "context" $ "name" "nats" "component" "message-bus") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "firstdime-helm.natsConf" . | sha256sum }}
     spec:
       securityContext:
         runAsNonRoot: true
@@ -33,11 +36,13 @@ spec:
           imagePullPolicy: {{ .Values.nats.image.pullPolicy }}
           {{- include "firstdime-helm.containerSecurityContext" . | nindent 10 }}
           args:
-            - -js
-            - -sd
-            - /data
-            - -m
-            - "8222"
+            - -c
+            - /etc/nats/nats.conf
+          {{- with .Values.nats.goMemLimit }}
+          env:
+            - name: GOMEMLIMIT
+              value: {{ . | quote }}
+          {{- end }}
           ports:
             - name: client
               containerPort: 4222
@@ -67,6 +72,9 @@ spec:
               {{- end }}
             - name: tmp
               mountPath: /tmp
+            - name: config
+              mountPath: /etc/nats
+              readOnly: true
       volumes:
         - name: data
           {{- with include "firstdime-helm.dataVolume" (dict "context" $ "component" "nats") }}
@@ -76,3 +84,6 @@ spec:
           {{- end }}
         - name: tmp
           emptyDir: {}
+        - name: config
+          configMap:
+            name: {{ include "firstdime-helm.fullname" . }}-nats-config

@@ -10,6 +10,7 @@ metadata:
   annotations:
     description: "Frankfurter exchange-rate API (SQLite). MUST run at exactly 1 replica."
 spec:
+  revisionHistoryLimit: 3
   # HARDCODED: one process per SQLite file.
   replicas: 1
   strategy:
