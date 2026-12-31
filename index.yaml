@@ -1767,6 +1767,27 @@ entries:
   ticket-live-event-scanner-helm:
   - apiVersion: v2
     appVersion: latest
+    created: "2026-12-31T01:52:08.957886084Z"
+    description: A Helm chart for Ticket Live Event Scanner, a scraper/notifier pipeline
+      for ticketline.pt event listings
+    digest: 32e462d978d1d587d93dfd71f14b3f40d843499a634c27ecdb045b4fe7a5aa0d
+    keywords:
+    - ticket-scanner
+    - scraper
+    - notifications
+    maintainers:
+    - name: jfms7s
+      url: https://github.com/jfms7s
+    name: ticket-live-event-scanner-helm
+    sources:
+    - https://github.com/jfms7s/ticket-live-event-scanner
+    - https://github.com/jfms7s/helm-charts
+    type: application
+    urls:
+    - https://github.com/jfms7s/helm-charts/releases/download/ticket-live-event-scanner-helm-0.18.0/ticket-live-event-scanner-helm-0.18.0.tgz
+    version: 0.18.0
+  - apiVersion: v2
+    appVersion: latest
     created: "2026-12-06T15:58:54.238802582Z"
     description: A Helm chart for Ticket Live Event Scanner, a scraper/notifier pipeline
       for ticketline.pt event listings
@@ -2460,4 +2481,4 @@ entries:
     urls:
     - https://github.com/jfms7s/helm-charts/releases/download/volley-helm-0.1.0/volley-helm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-19T21:22:04.766724339Z"
+generated: "2026-12-31T01:52:09.122371122Z"
